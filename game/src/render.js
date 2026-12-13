@@ -4,7 +4,7 @@
 
 import { FIELD, FONT, FONT_UI, PALETTE } from './config.js';
 import { INGREDIENTS, INTENTS, RECIPES, SPECIAL_CARDS, TOOLS } from './data.js';
-import { availableNodes, bossRuleText, cardView, dishPreview, handSize, nodeById, potSlots } from './world.js';
+import { availableNodes, bossRuleText, cardView, dishMatchesIntent, dishPreview, handSize, nodeById, potSlots } from './world.js';
 
 const C = PALETTE;
 
@@ -490,33 +490,108 @@ export function createRenderer(canvas) {
       ctx.moveTo(cx + 16, y + 42); ctx.lineTo(cx + 5, y + 47);
     }
     ctx.stroke();
-    // intent bubble
-    const bx = x + w - 60; const by = y + 4;
-    ctx.fillStyle = 'rgba(20,16,34,0.75)';
+    // intent bubble — big, readable at thumbnail size, with a WANTS pill above it
+    const bx = x + w - 78; const by = y + 10;
+    ctx.fillStyle = 'rgba(20,16,34,0.8)';
     ctx.beginPath();
-    ctx.moveTo(bx + 16, by + 30);
-    ctx.lineTo(bx - 4, by + 46); ctx.lineTo(bx + 12, by + 28);
+    ctx.moveTo(bx + 20, by + 38);
+    ctx.lineTo(bx - 6, by + 58); ctx.lineTo(bx + 14, by + 34);
     ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#fff6e0';
-    rr(ctx, bx - 8, by - 10, 70, 46, 13); ctx.fill();
+    rr(ctx, bx - 12, by - 14, 88, 58, 16); ctx.fill();
+    ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.5;
+    rr(ctx, bx - 12, by - 14, 88, 58, 16); ctx.stroke();
     const intentIcon = g.boss ? 'star' : (INTENTS[g.intent] ? INTENTS[g.intent].icon : 'star');
-    drawIcon(intentIcon, bx + 27, by + 13, 38);
-    // patience bar
+    drawIcon(intentIcon, bx + 32, by + 15, 46);
+    // WANTS pill (the accounting readout: what this guest wants, in words)
+    const wantsTxt = g.boss ? 'BOSS' : `WANTS ${g.intent === 'craving' ? 'A DISH' : (INTENTS[g.intent] ? INTENTS[g.intent].label.replace(/^Wants /, '').toUpperCase() : g.intent.toUpperCase())}`;
+    ctx.font = `700 13px ${FONT_UI}`;
+    const ww = Math.min(w - 12, ctx.measureText(wantsTxt).width + 22);
+    ctx.fillStyle = '#b45309';
+    rr(ctx, cx - ww / 2, y - 2, ww, 24, 12); ctx.fill();
+    text(wantsTxt, cx, y + 10, 13, '#fff', 'center', FONT_UI, true, 'middle');
+    // patience bar — thick, with the number inside it (Incoming vs Patience accounting)
     if (!g.boss) {
       const pw = w - 16;
-      ctx.fillStyle = 'rgba(10,8,20,0.7)';
-      rr(ctx, x + 8, y + h - 18, pw, 10, 5); ctx.fill();
+      ctx.fillStyle = 'rgba(10,8,20,0.8)';
+      rr(ctx, x + 8, y + h - 22, pw, 16, 8); ctx.fill();
       const col = ratio > 0.5 ? C.good : ratio > 0.28 ? C.gold : C.bad;
       ctx.fillStyle = col;
-      if (g.patience > 0) { rr(ctx, x + 9, y + h - 17, Math.max(6, (pw - 2) * ratio), 8, 4); ctx.fill(); }
-      text(`${g.patience}`, x + w / 2, y + h - 34, 13, '#fff', 'center', FONT_UI, true);
+      if (g.patience > 0) { rr(ctx, x + 9, y + h - 21, Math.max(8, (pw - 2) * ratio), 14, 7); ctx.fill(); }
+      // white text with a dark stroke so it reads on both the filled and empty parts of the bar
+      ctx.font = `700 12.5px ${FONT_UI}`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.strokeStyle = 'rgba(10,8,20,0.9)'; ctx.lineWidth = 3.5;
+      ctx.strokeText(`PATIENCE ${g.patience}/${g.maxPatience}`, x + w / 2, y + h - 14);
+      text(`PATIENCE ${g.patience}/${g.maxPatience}`, x + w / 2, y + h - 14, 12.5, '#ffffff', 'center', FONT_UI, true, 'middle');
+    } else {
+      ctx.fillStyle = 'rgba(10,8,20,0.8)';
+      rr(ctx, x + 8, y + h - 22, w - 16, 16, 8); ctx.fill();
+      text('BOSS — serve by the rule below', x + w / 2, y + h - 14, 12.5, '#fecdd3', 'center', FONT_UI, true, 'middle');
     }
-    text(g.name, cx, y + h - 52, 13, '#f2ead8', 'center', FONT_UI, true);
+    text(g.name, cx, y + h - 58, 16, '#f2ead8', 'center', FONT_UI, true);
     if (selected) {
       ctx.strokeStyle = C.lantern; ctx.lineWidth = 3;
       rr(ctx, x - 3, y - 3, w + 6, h + 6, 14); ctx.stroke();
+      // MATCH ribbon on the guest this dish satisfies
+      ctx.fillStyle = '#facc15';
+      rr(ctx, x + 6, y + 6, 86, 26, 13); ctx.fill();
+      text('MATCH!', x + 49, y + 19, 15, '#7c2d12', 'center', FONT_UI, true, 'middle');
     }
     void now; void reduced;
+  }
+
+  // ---------------------------------------------------------- player chef (big left-side avatar)
+
+  function drawPlayerChef(x, y, now, reduced, cooking) {
+    const bob = reduced ? 0 : Math.sin(now / 500) * 3;
+    const cy = y + bob;
+    // shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath(); ctx.ellipse(x, y + 196, 52, 12, 0, 0, Math.PI * 2); ctx.fill();
+    // body: apron + shirt
+    ctx.fillStyle = '#8c3b2a';
+    rr(ctx, x - 46, cy + 84, 92, 108, 20); ctx.fill();
+    ctx.fillStyle = '#f2ead8';
+    rr(ctx, x - 34, cy + 92, 68, 86, 14); ctx.fill();
+    ctx.strokeStyle = '#8a6d3b'; ctx.lineWidth = 2.5;
+    rr(ctx, x - 34, cy + 92, 68, 86, 14); ctx.stroke();
+    ctx.fillStyle = '#b3543f';
+    ctx.fillRect(x - 34, cy + 128, 68, 8);
+    // ladle arm reaching toward the wok
+    ctx.strokeStyle = '#f2c9a0'; ctx.lineWidth = 13; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x + 34, cy + 108); ctx.lineTo(x + 66, cy + 128); ctx.stroke();
+    ctx.strokeStyle = '#6b4423'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(x + 62, cy + 124); ctx.lineTo(x + 92, cy + 104); ctx.stroke();
+    ctx.fillStyle = '#c9ccd6';
+    ctx.beginPath(); ctx.ellipse(x + 96, cy + 102, 11, 7, -0.5, 0, Math.PI * 2); ctx.fill();
+    // other arm down
+    ctx.strokeStyle = '#f2c9a0'; ctx.lineWidth = 13;
+    ctx.beginPath(); ctx.moveTo(x - 36, cy + 108); ctx.lineTo(x - 52, cy + 150); ctx.stroke();
+    // head
+    ctx.fillStyle = '#f2c9a0';
+    ctx.beginPath(); ctx.arc(x, cy + 52, 34, 0, Math.PI * 2); ctx.fill();
+    // chef hat
+    ctx.fillStyle = '#fdf6e3';
+    ctx.beginPath(); ctx.ellipse(x - 16, cy + 18, 20, 16, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + 16, cy + 18, 20, 16, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x, cy + 8, 24, 18, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e8dcc0';
+    rr(ctx, x - 28, cy + 24, 56, 12, 6); ctx.fill();
+    // face: focused, friendly
+    ctx.fillStyle = '#26202e';
+    ctx.beginPath(); ctx.arc(x - 12, cy + 52, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + 12, cy + 52, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#26202e'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(x, cy + 60, 12, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
+    ctx.fillStyle = 'rgba(224,90,90,0.5)';
+    ctx.beginPath(); ctx.arc(x - 20, cy + 64, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + 20, cy + 64, 6, 0, Math.PI * 2); ctx.fill();
+    // name plate
+    ctx.fillStyle = 'rgba(10,8,20,0.8)';
+    rr(ctx, x - 54, y + 200, 108, 24, 12); ctx.fill();
+    text('YOU — Stall Chef', x, y + 212, 13, '#ffd9a0', 'center', FONT_UI, true, 'middle');
+    void cooking;
   }
 
   // ---------------------------------------------------------- cards
@@ -585,10 +660,14 @@ export function createRenderer(canvas) {
     ctx.fillStyle = '#e05a8a';
     rr(ctx, 151, 20, Math.max(0, 128 * (run.rep / 20)), 14, 7); ctx.fill();
     text(`Coins ${run.coins}`, 300, 28, 17, C.gold, 'left', FONT_UI, true, 'middle');
-    text(`Watch ${run.watch}/3`, 430, 28, 17, C.teal, 'left', FONT_UI, true, 'middle');
+    text(`Watch ${run.watch}/3`, 420, 28, 17, C.teal, 'left', FONT_UI, true, 'middle');
+    for (let w = 1; w <= 3; w += 1) {
+      ctx.fillStyle = w < run.watch ? C.good : w === run.watch ? C.lantern : '#3a3f52';
+      ctx.beginPath(); ctx.arc(512 + (w - 1) * 22, 28, 8, 0, Math.PI * 2); ctx.fill();
+    }
     if (G.battle) {
       const B = G.battle;
-      text(`Turn ${B.turn}`, 540, 28, 16, C.muted, 'left', FONT_UI, true, 'middle');
+      text(`Turn ${B.turn}`, 568, 28, 16, C.muted, 'left', FONT_UI, true, 'middle');
       // energy flames
       for (let i = 0; i < B.maxEnergy; i += 1) {
         ctx.fillStyle = i < B.energy ? '#ff8a3c' : '#3a3f52';
@@ -620,9 +699,22 @@ export function createRenderer(canvas) {
     rr(ctx, 290, 540, 700, 190, 16); ctx.fill();
     ctx.strokeStyle = C.lantern; ctx.lineWidth = 2;
     rr(ctx, 290, 540, 700, 190, 16); ctx.stroke();
-    text('Build a deck. Work the wok. Serve the night crowd.', FIELD.width / 2, 566, 21, '#f2ead8', 'center', FONT, false);
-    text('Three watches, a branching night map, 18 recipes to discover,', FIELD.width / 2, 600, 17, C.muted, 'center');
-    text('boss guests with special rules, and one legendary final critic.', FIELD.width / 2, 626, 17, C.muted, 'center');
+    text('Build a deck. Work the wok. Serve the night crowd.', FIELD.width / 2, 560, 21, '#f2ead8', 'center', FONT, false);
+    // quantity badges — the numbers up front, like the top-ranked entries
+    const badges = ['23-CARD DECK', '18 RECIPES', '9 STALL TOOLS', '3 WATCHES', '5-SLOT WOK'];
+    ctx.font = `700 15px ${FONT_UI}`;
+    const bwTot = badges.reduce((s, b) => s + ctx.measureText(b).width + 28, 0) + (badges.length - 1) * 10;
+    let bx0 = (FIELD.width - bwTot) / 2;
+    for (const b of badges) {
+      const wdt = ctx.measureText(b).width + 28;
+      ctx.fillStyle = 'rgba(180,83,9,0.9)';
+      rr(ctx, bx0, 592, wdt, 30, 15); ctx.fill();
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+      rr(ctx, bx0, 592, wdt, 30, 15); ctx.stroke();
+      text(b, bx0 + wdt / 2, 607, 15, '#fff7ed', 'center', FONT_UI, true, 'middle');
+      bx0 += wdt + 10;
+    }
+    text('Branching night map, boss guests with special rules, one legendary final critic.', FIELD.width / 2, 634, 16, C.muted, 'center');
     drawButton('start', 'Open the Stall', 520, 658, 240, 52, { primary: true });
     if (ui.best > 0) text(`Best coins: ${ui.best}`, FIELD.width / 2, 722, 15, C.gold, 'center');
     void G;
@@ -720,32 +812,84 @@ export function createRenderer(canvas) {
     const run = G.run;
     drawBackdrop(now, ui.reduceFlicker);
     drawStall(now, ui.reduceFlicker, !!B.cookedDish);
-    // guests
-    const gw = B.isBoss ? 300 : 230;
-    const gh = 162;
-    const gy = 278;
-    const totalW = gw * B.guests.length + (B.guests.length - 1) * 18;
-    let gx = (FIELD.width - totalW) / 2;
+    // guests — big top-row queue (subject fills the frame, like the top-ranked entries)
+    const gw = B.isBoss ? 340 : 262;
+    const gh = 188;
+    const gy = 262;
+    const totalW = gw * B.guests.length + (B.guests.length - 1) * 16;
+    let gx = (FIELD.width - totalW) / 2 + 40;
+    const matchIdx = B.cookedDish ? B.guests.findIndex((g) => dishMatchesIntent(B.cookedDish, g)) : -1;
     B.guests.forEach((g, i) => {
-      ctx.fillStyle = 'rgba(12,16,34,0.72)';
+      const isMatch = i === matchIdx;
+      ctx.fillStyle = isMatch ? 'rgba(120,53,15,0.85)' : 'rgba(12,16,34,0.78)';
       rr(ctx, gx - 6, gy - 6, gw + 12, gh + 12, 14); ctx.fill();
-      drawGuest(g, gx, gy, gw, gh, now, ui.reduceFlicker, !!B.cookedDish);
-      // intent label under bubble
-      text(g.intentLabel || '', gx + gw / 2, gy + gh + 2, 12.5, '#ffd9a0', 'center', FONT_UI, true);
-      box(`guest:${i}`, gx - 6, gy - 6, gw + 12, gh + 34, i);
-      gx += gw + 18;
+      if (isMatch) {
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4;
+        rr(ctx, gx - 9, gy - 9, gw + 18, gh + 18, 16); ctx.stroke();
+      }
+      drawGuest(g, gx, gy, gw, gh, now, ui.reduceFlicker, isMatch);
+      // full intent sentence under the card (craving dishes named in full)
+      text(g.intentLabel || '', gx + gw / 2, gy + gh + 4, 13.5, isMatch ? '#fde68a' : '#ffd9a0', 'center', FONT_UI, true);
+      box(`guest:${i}`, gx - 6, gy - 6, gw + 12, gh + 40, i);
+      gx += gw + 16;
     });
-    // boss rule banner
-    if (B.isBoss) {
-      ctx.fillStyle = 'rgba(60,12,28,0.88)';
-      rr(ctx, 240, 440, 800, 34, 10); ctx.fill();
-      ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2; rr(ctx, 240, 440, 800, 34, 10); ctx.stroke();
-      text(bossRuleText(B), FIELD.width / 2, 457, 16, '#fecdd3', 'center', FONT_UI, true, 'middle');
-      if (B.bossKind === 'critic') text(`Turns left: ${B.turnsLeft}   |   Counted: ${B.servedCount}/${B.quota}`, FIELD.width / 2, 482, 15, '#fda4af', 'center', FONT_UI, true);
-      if (B.bossKind === 'rival') text(`Signature beaten: ${B.rivalBeaten ? 'YES' : 'not yet'}   |   Served: ${B.servedCount}/${B.quota}`, FIELD.width / 2, 482, 15, '#fda4af', 'center', FONT_UI, true);
+    // COMBO banner when the cooked dish matches someone (state-driven, so it shows in screenshots too)
+    if (B.cookedDish && matchIdx >= 0) {
+      const pulse = ui.reduceFlicker ? 1 : 1 + 0.03 * Math.sin(now / 200);
+      ctx.save();
+      ctx.translate(FIELD.width / 2, 202);
+      ctx.scale(pulse, pulse);
+      ctx.fillStyle = 'rgba(120,53,15,0.92)';
+      rr(ctx, -300, -24, 600, 48, 24); ctx.fill();
+      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
+      rr(ctx, -300, -24, 600, 48, 24); ctx.stroke();
+      const d = B.cookedDish;
+      const coinsEst = Math.max(1, Math.floor((2 + Math.floor(d.score / 5)) * 2 * B.haggleMult));
+      text(`PERFECT MATCH! ${d.score} PTS — serve for ~${coinsEst} COINS`, 0, 0, 20, '#fde68a', 'center', FONT_UI, true, 'middle');
+      ctx.restore();
+    } else if (B.cookedDish) {
+      ctx.fillStyle = 'rgba(60,12,28,0.9)';
+      rr(ctx, 340, 180, 600, 44, 22); ctx.fill();
+      text('No guest wants this dish — serve anyway or End Turn', FIELD.width / 2, 202, 16, '#fecdd3', 'center', FONT_UI, true, 'middle');
+    } else if (B.pot.length) {
+      // live-preview banner: the pot already matches someone — cook it!
+      const pv = dishPreview(G);
+      if (pv) {
+        const fake = { recipeId: pv.recipeId, name: pv.recipeName, taste: pv.taste, heat: pv.heat, score: pv.score, tags: pv.tags, vegetarian: pv.vegetarian, isMess: !pv.isRecipe };
+        const mi = B.guests.findIndex((g) => dishMatchesIntent(fake, g));
+        if (mi >= 0) {
+          ctx.fillStyle = 'rgba(20,60,40,0.92)';
+          rr(ctx, 290, 180, 700, 44, 22); ctx.fill();
+          ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2.5;
+          rr(ctx, 290, 180, 700, 44, 22); ctx.stroke();
+          text(`COOK IT! ${pv.score} PTS matches ${B.guests[mi].name} — press COOK!`, FIELD.width / 2, 202, 17, '#bbf7d0', 'center', FONT_UI, true, 'middle');
+        }
+      }
     }
+    // boss rule banner (single line under the guest queue so it never collides with the wok panel)
+    if (B.isBoss) {
+      let extra = '';
+      if (B.bossKind === 'critic') extra = `  |  Turns left: ${B.turnsLeft}  |  Counted: ${B.servedCount}/${B.quota}`;
+      if (B.bossKind === 'rival') extra = `  |  Signature beaten: ${B.rivalBeaten ? 'YES' : 'not yet'}  |  Served: ${B.servedCount}/${B.quota}`;
+      ctx.fillStyle = 'rgba(60,12,28,0.9)';
+      rr(ctx, 150, 478, 980, 32, 10); ctx.fill();
+      ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2; rr(ctx, 150, 478, 980, 32, 10); ctx.stroke();
+      text(bossRuleText(B) + extra, FIELD.width / 2, 494, 15, '#fecdd3', 'center', FONT_UI, true, 'middle');
+    }
+    // player chef: big avatar on the left (20-30% of frame height), the "you" of the scene
+    drawPlayerChef(108, 300, now, ui.reduceFlicker, !!B.cookedDish);
+    // big Heat energy orbs under the chef (bottom-left, readable at thumbnail size)
+    for (let i = 0; i < B.maxEnergy; i += 1) {
+      const ex = 62 + i * 44; const ey = 556;
+      ctx.fillStyle = i < B.energy ? '#ff8a3c' : '#3a3f52';
+      ctx.beginPath(); ctx.arc(ex, ey, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = i < B.energy ? '#ffd9a0' : '#55608c'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(ex, ey, 17, 0, Math.PI * 2); ctx.stroke();
+      text('H', ex, ey, 16, i < B.energy ? '#7c2d12' : '#8a90a8', 'center', FONT_UI, true, 'middle');
+    }
+    text(`HEAT ${B.energy}/${B.maxEnergy}`, 108, 582, 15, '#ffb347', 'center', FONT_UI, true);
     // wok + pot slots
-    const wokX = 385; const wokY = 544;
+    const wokX = 410; const wokY = 544;
     drawWok(wokX, wokY, now, ui.reduceFlicker, !!B.cookedDish, B.pot.length);
     const slots = potSlots(G);
     for (let i = 0; i < slots; i += 1) {
@@ -764,6 +908,25 @@ export function createRenderer(canvas) {
       }
     }
     text(`WOK ${B.pot.length}/${slots}`, wokX, wokY + 58, 14, '#ffb347', 'center', FONT_UI, true);
+    // BIG score readout printed on the wok soup itself: the Taste x Heat arithmetic,
+    // readable in a thumbnail without covering the guests or the pot slots
+    {
+      let bigTxt = null; let bigCol = '#fde68a';
+      if (B.cookedDish) { bigTxt = `${B.cookedDish.score} PTS`; bigCol = B.cookedDish.isMess ? '#fca5a5' : '#86efac'; }
+      else if (B.pot.length) {
+        const pv = dishPreview(G);
+        if (pv) { bigTxt = `${pv.score} PTS`; bigCol = pv.isRecipe ? '#86efac' : '#fca5a5'; }
+      }
+      if (bigTxt) {
+        ctx.font = `700 30px ${FONT_UI}`;
+        const bw2 = ctx.measureText(bigTxt).width + 34;
+        ctx.fillStyle = 'rgba(10,8,20,0.9)';
+        rr(ctx, wokX - bw2 / 2, wokY - 26, bw2, 46, 23); ctx.fill();
+        ctx.strokeStyle = bigCol; ctx.lineWidth = 3;
+        rr(ctx, wokX - bw2 / 2, wokY - 26, bw2, 46, 23); ctx.stroke();
+        text(bigTxt, wokX, wokY - 3, 30, bigCol, 'center', FONT_UI, true, 'middle');
+      }
+    }
     // dish preview / cooked dish panel (right of wok)
     const px = 610; const py = 496;
     ctx.fillStyle = 'rgba(12,16,34,0.88)';
@@ -772,15 +935,15 @@ export function createRenderer(canvas) {
     rr(ctx, px, py, 400, 104, 12); ctx.stroke();
     if (B.cookedDish) {
       const d = B.cookedDish;
-      text(d.name, px + 200, py + 12, 22, d.isMess ? '#fca5a5' : '#86efac', 'center', FONT, true);
-      text(`${d.taste} Taste  x  ${d.heat} Heat  =  ${d.score}`, px + 200, py + 44, 19, '#f2ead8', 'center', FONT_UI, true);
-      text(d.isMess ? 'Click a guest to serve the mess (it still becomes Broth Base).' : 'Click a guest to serve this dish!', px + 200, py + 74, 14.5, C.muted, 'center');
+      text(d.name, px + 200, py + 10, 24, d.isMess ? '#fca5a5' : '#86efac', 'center', FONT, true);
+      text(`${d.taste} TASTE x ${d.heat} HEAT = ${d.score} PTS`, px + 200, py + 44, 21, '#fde68a', 'center', FONT_UI, true);
+      text(d.isMess ? 'Click a guest to serve the mess (it still becomes Broth Base).' : 'Click a highlighted guest to serve this dish!', px + 200, py + 76, 14.5, C.muted, 'center');
     } else {
       const prev = dishPreview(G);
       if (prev && B.pot.length) {
-        text(prev.recipeName, px + 200, py + 12, 21, prev.isRecipe ? '#86efac' : '#fca5a5', 'center', FONT, true);
-        text(`${prev.taste} x ${prev.heat} = ${prev.score}`, px + 200, py + 44, 19, '#f2ead8', 'center', FONT_UI, true);
-        text('Press COOK (Space) when the wok looks right.', px + 200, py + 74, 14.5, C.muted, 'center');
+        text(prev.recipeName, px + 200, py + 10, 23, prev.isRecipe ? '#86efac' : '#fca5a5', 'center', FONT, true);
+        text(`LIVE: ${prev.taste} TASTE x ${prev.heat} HEAT = ${prev.score} PTS`, px + 200, py + 44, 20, '#fde68a', 'center', FONT_UI, true);
+        text(prev.isRecipe ? 'Press COOK (Space) when the wok looks right.' : 'No recipe yet — COOK makes a Big Mess (+Broth Base).', px + 200, py + 76, 14.5, C.muted, 'center');
       } else {
         text('Click ingredient cards into the wok, then COOK.', px + 200, py + 26, 17, '#f2ead8', 'center', FONT_UI, true);
         text('Exact ingredient sets match the 18 recipes in the Codex.', px + 200, py + 58, 14.5, C.muted, 'center');
@@ -792,35 +955,59 @@ export function createRenderer(canvas) {
     if (B.haggleMult > 1) {
       text(`Haggle active: x${B.haggleMult} coins on next serve`, px + 200, py + 132, 14, C.gold, 'center', FONT_UI, true);
     }
-    // cook / end turn buttons
-    drawButton('cook', 'COOK!', 1062, 500, 170, 56, { primary: true, disabled: !B.pot.length || !!B.cookedDish });
-    drawButton('endturn', 'End Turn', 1062, 566, 170, 48, {});
-    text('Space = Cook', 1147, 622, 13, C.muted, 'center');
-    if (!B.isBoss) text(`Guests served: ${B.servedCount} / ${B.quota}`, 1147, 644, 15, '#f2ead8', 'center', FONT_UI, true);
-    // tools mini-list left
-    ctx.fillStyle = 'rgba(12,16,34,0.8)';
-    rr(ctx, 16, 470, 190, 130, 12); ctx.fill();
-    ctx.strokeStyle = C.panelEdge; rr(ctx, 16, 470, 190, 130, 12); ctx.stroke();
-    text('Stall Tools', 111, 484, 15, '#f2ead8', 'center', FONT_UI, true);
-    let tyy = 508;
-    if (!run.tools.length) text('None yet — visit the Market.', 111, tyy, 12, C.muted, 'center');
-    for (const tid of run.tools.slice(0, 5)) {
+    // cook / end turn buttons (bottom-right, clear of the discard pile)
+    drawButton('cook', 'COOK!', 1036, 496, 164, 56, { primary: true, disabled: !B.pot.length || !!B.cookedDish });
+    drawButton('endturn', 'End Turn', 1036, 562, 164, 48, {});
+    text('Space = Cook', 1118, 618, 13, C.muted, 'center');
+    if (!B.isBoss) text(`Served ${B.servedCount}/${B.quota}`, 1118, 640, 15, '#f2ead8', 'center', FONT_UI, true);
+    // tools mini-list top-left (clear of the big chef avatar)
+    ctx.fillStyle = 'rgba(12,16,34,0.82)';
+    rr(ctx, 16, 150, 210, 118, 12); ctx.fill();
+    ctx.strokeStyle = C.panelEdge; rr(ctx, 16, 150, 210, 118, 12); ctx.stroke();
+    text('Stall Tools (9)', 121, 164, 15, '#f2ead8', 'center', FONT_UI, true);
+    let tyy = 190;
+    if (!run.tools.length) text('None yet — visit the Market.', 121, tyy, 12, C.muted, 'center');
+    for (const tid of run.tools.slice(0, 4)) {
       const t = TOOLS.find((x) => x.id === tid);
       text(t ? t.name : tid, 26, tyy, 12.5, C.teal, 'left', FONT_UI, true);
       tyy += 19;
     }
-    // hand
+    // deck / discard piles, bottom corners with big counts (the deckbuilding readout)
+    const pile = (label, count, cx) => {
+      ctx.fillStyle = '#f6ead2';
+      rr(ctx, cx - 26, 606, 52, 68, 8); ctx.fill();
+      ctx.strokeStyle = '#8a6d3b'; ctx.lineWidth = 2.5;
+      rr(ctx, cx - 26, 606, 52, 68, 8); ctx.stroke();
+      ctx.strokeStyle = '#c9a86a'; ctx.lineWidth = 2;
+      rr(ctx, cx - 20, 612, 52, 68, 8); ctx.stroke();
+      ctx.fillStyle = 'rgba(10,8,20,0.85)';
+      rr(ctx, cx - 34, 678, 68, 26, 8); ctx.fill();
+      text(`${label} ${count}`, cx, 691, 14, '#ffd9a0', 'center', FONT_UI, true, 'middle');
+    };
+    pile('DECK', B.drawPile.length, 44);
+    pile('DISCARD', B.discardPile.length, 1236);
+    // hand — fanned arc across the bottom (like the top-ranked deckbuilders), hover-lift on the middle card
     const n = B.hand.length;
-    const cw = 132; const chh = 168; const gap = 12;
+    const cw = 138; const chh = 176; const gap = 10;
     const total = n * cw + (n - 1) * gap;
     let hx = (FIELD.width - total) / 2;
-    const hy = FIELD.height - chh - 14;
+    const hy = FIELD.height - chh - 12;
     B.hand.forEach((card, i) => {
       const v = cardView(card);
       const afford = B.energy >= v.cost && (v.special || !B.cookedDish);
-      drawCard(v, hx, hy, cw, chh, { affordable: afford });
-      text(String(i + 1), hx + cw - 12, hy + 13, 13, '#8a6d3b', 'right', FONT_UI, true, 'middle');
-      box(`hand:${i}`, hx, hy, cw, chh, i);
+      const mid = (n - 1) / 2;
+      const off = i - mid;
+      const ang = off * 0.055; // radians, gentle fan
+      const lift = Math.abs(off) * 7; // arc: centre cards sit higher
+      ctx.save();
+      ctx.translate(hx + cw / 2, hy + chh);
+      ctx.rotate(ang);
+      ctx.translate(-cw / 2, -chh - lift * 0.4);
+      drawCard(v, 0, lift * 0.4, cw, chh, { affordable: afford });
+      text(String(i + 1), cw - 12, 13 + lift * 0.4, 13, '#8a6d3b', 'right', FONT_UI, true, 'middle');
+      ctx.restore();
+      // hitbox stays axis-aligned and slightly generous so the fan never breaks clicking
+      box(`hand:${i}`, hx - 4, hy - 14, cw + 8, chh + 18, i);
       hx += cw + gap;
     });
     if (G.msg) {
