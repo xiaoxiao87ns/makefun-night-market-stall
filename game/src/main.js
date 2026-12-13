@@ -64,20 +64,24 @@ function drainFx() {
   const events = G.fx.splice(0, G.fx.length);
   for (const name of events) {
     audio.sfx(name);
-    if (name === 'cook-good' || name === 'cook-mess' || name === 'sizzle') {
-      renderer.burst('steam', 400, 520, name === 'cook-mess' ? '#c4b5fd' : '#ffd9a0');
+    // Calm FX: particles off, the floating numbers stay (they carry the accounting)
+    const burst = (kind, x, y, color) => { if (!ui.reduceFlicker) renderer.burst(kind, x, y, color); };
+    if (name === 'pot') {
+      burst('spark', 410, 520, '#ffb347');
+    } else if (name === 'cook-good' || name === 'cook-mess' || name === 'sizzle') {
+      burst('steam', 410, 520, name === 'cook-mess' ? '#c4b5fd' : '#ffd9a0');
       const d = G.battle && G.battle.lastCook;
-      if (d) renderer.float(400, 470, `${d.name}  ${d.taste} x ${d.heat} = ${d.score}`, d.isMess ? '#fca5a5' : '#86efac');
+      if (d) renderer.float(410, 470, `${d.name}  ${d.taste} x ${d.heat} = ${d.score}`, d.isMess ? '#fca5a5' : '#86efac');
     } else if (name === 'serve') {
-      renderer.burst('spark', 640, 330, '#facc15');
+      burst('spark', 640, 330, '#facc15');
       renderer.float(640, 300, 'Served!', '#86efac');
     } else if (name === 'coin') {
-      renderer.burst('spark', 640, 320, '#facc15');
+      burst('spark', 640, 320, '#facc15');
     } else if (name === 'angry') {
       renderer.float(640, 300, 'Stormed off!', '#f87171');
     } else if (name === 'battle-win') {
-      renderer.burst('spark', 640, 400, '#facc15');
-      renderer.burst('steam', 400, 520, '#ffd9a0');
+      burst('spark', 640, 400, '#facc15');
+      burst('steam', 410, 520, '#ffd9a0');
     } else if (name === 'callout') {
       renderer.float(640, 300, 'Lanterns raised!', '#7dd3fc');
     }
