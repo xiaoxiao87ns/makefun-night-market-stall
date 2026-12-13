@@ -111,7 +111,7 @@ export function createBattle(R) {
     rr(ctx, 14, 150, 186, 264, 14); ctx.fill();
     ctx.strokeStyle = C.panelEdge; ctx.lineWidth = 2;
     rr(ctx, 14, 150, 186, 264, 14); ctx.stroke();
-    drawPlayerChef(107, 150, now, ui.reduceFlicker, !!B.cookedDish, 0.62);
+    drawPlayerChef(107, 146, now, ui.reduceFlicker, !!B.cookedDish, 0.68);
     // heat orbs
     const orbN = Math.max(B.maxEnergy, Math.min(6, B.energy));
     for (let i = 0; i < orbN; i += 1) {

@@ -13,6 +13,29 @@ const CLOTH = ['#b3543f', '#3f7d8c', '#5d7a3a', '#7a4a8c', '#a8842f', '#44559e',
 
 function hashStr(s) { let h = 0; for (let i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
 
+// Painted cast atlas (Track B HD painted, one style family): 3x3 cells —
+// chef, fisher, kid / elder, blogger, inspector / scarf guest, flat-cap
+// guest, shopper. Chroma-keyed from a magenta sheet, bottom-centre anchored.
+// Procedural figures remain as the fallback until the atlas loads.
+const CAST = { img: null, ready: false };
+if (typeof Image !== 'undefined') {
+  const img = new Image();
+  img.onload = () => { CAST.ready = true; };
+  img.src = new URL('../assets/cast.webp', import.meta.url).href;
+  CAST.img = img;
+}
+const CAST_BY_TYPE = {
+  fisher: 1, captain: 1, kid: 2, elder: 3, grandma: 3, blogger: 4,
+  'inspector-guest': 5, nurse: 6, painter: 6, dancer: 6, vendor: 7,
+  worker: 7, driver: 7, conductor: 7, student: 8, traveler: 8,
+  apprentice: 8, poet: 8, musician: 8, athlete: 8,
+};
+function castIndex(g, hsh) {
+  if (g.boss) return 5;
+  if (CAST_BY_TYPE[g.typeId] !== undefined) return CAST_BY_TYPE[g.typeId];
+  return [1, 2, 3, 4, 6, 7, 8][hsh % 7];
+}
+
 export function createPeople(R) {
   const { ctx, text, drawIcon } = R;
   const S = R.state;
@@ -54,6 +77,23 @@ export function createPeople(R) {
     ctx.beginPath(); ctx.ellipse(cx + 5 * s, y + 215 * s, 82 * s, 13 * s, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,0.38)';
     ctx.beginPath(); ctx.ellipse(cx, y + 214 * s, 68 * s, 10 * s, 0, 0, Math.PI * 2); ctx.fill();
+    if (CAST.ready) {
+      const idx = castIndex(g, hsh);
+      const dh = 200 * s; const dw = dh;
+      const dx = cx - dw / 2 + 6 * s; const dy = y + 216 * s - dh;
+      ctx.save();
+      if (mood === 'happy' && !reduced) ctx.translate(0, -Math.abs(Math.sin(now / 150)) * 5 * s);
+      ctx.drawImage(CAST.img, (idx % 3) * 384, Math.floor(idx / 3) * 384, 384, 384, dx, dy, dw, dh);
+      ctx.restore();
+      if (urgent) {
+        ctx.fillStyle = '#7dd3fc';
+        ctx.beginPath();
+        ctx.moveTo(cx + 62 * s, y + 52 * s);
+        ctx.quadraticCurveTo(cx + 72 * s, y + 70 * s, cx + 62 * s, y + 76 * s);
+        ctx.quadraticCurveTo(cx + 52 * s, y + 70 * s, cx + 62 * s, y + 52 * s);
+        ctx.fill();
+      }
+    } else {
     // neck cylinder with chin shadow: head sits ON the body, not pasted over it
     ctx.fillStyle = skin;
     rr(ctx, cx - 13 * s, y + 118 * s, 26 * s, 26 * s, 8 * s); ctx.fill();
@@ -372,6 +412,7 @@ export function createPeople(R) {
       ctx.quadraticCurveTo(cx + 36 * s, y + 84 * s, cx + 46 * s, y + 66 * s);
       ctx.fill();
     }
+    }
     // intent bubble — big icon, top-right of the guest card
     const bw = (w > 380 ? 148 : 104) * s; const bh = (w > 380 ? 96 : 72) * s;
     const bx = x + w - bw - 10 * s; const by = y + 38 * s;
@@ -508,6 +549,13 @@ export function createPeople(R) {
     ctx.beginPath(); ctx.ellipse(x, y + 196, 48, 10, 0, 0, Math.PI * 2); ctx.fill();
     // body: apron + shirt, ink-outlined with a cel-shade side
     const INK = 'rgba(46,28,18,0.62)';
+    if (CAST.ready) {
+      const dh = 210; const dw = 210;
+      ctx.save();
+      if (toss > 0) ctx.translate(toss * 4, -toss * 6);
+      ctx.drawImage(CAST.img, 0, 0, 384, 384, x - dw / 2, cy + 200 - dh, dw, dh);
+      ctx.restore();
+    } else {
     ctx.fillStyle = '#f2c9a0'; // neck + chin shadow
     rr(ctx, x - 10, cy + 72, 20, 20, 6); ctx.fill();
     ctx.fillStyle = 'rgba(90,40,15,0.38)';
@@ -662,6 +710,7 @@ export function createPeople(R) {
       bl2.addColorStop(1, 'rgba(232,96,96,0)');
       ctx.fillStyle = bl2;
       ctx.beginPath(); ctx.arc(x + bx3, cy + 64, 9, 0, Math.PI * 2); ctx.fill();
+    }
     }
     // name plate
     ctx.fillStyle = 'rgba(10,8,20,0.8)';

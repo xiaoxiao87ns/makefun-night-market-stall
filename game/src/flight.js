@@ -145,7 +145,7 @@ export function createFlight(R) {
         fx.fly({
           kind: 'coin', sx: slot.cx + (i - n / 2) * 14, sy: slot.chestY - 16,
           tx: COIN_COUNTER.x, ty: COIN_COUNTER.y, lift: 26 + i * 9, bend: -70,
-          dur: 0.62, t: 0.14 + i * 0.105, frozen: true,
+          dur: 0.62, t: 0.06 + i * 0.065, frozen: true, // staged coins stay mid-flight, never pile on the HUD counter
         });
       }
     }
