@@ -95,23 +95,24 @@ export function createCards(R) {
     ctx.beginPath(); ctx.ellipse(x + w / 2, artY + artH - 7, w * 0.3, 6, 0, 0, Math.PI * 2); ctx.fill();
     drawIcon(view.icon, x + w / 2, artY + artH / 2, Math.min(w - 30, h * 0.37));
     // name
-    ctx.fillStyle = view.special ? '#ffd9a0' : '#3a2a14';
-    text(view.name, x + w / 2, y + 36 + h * 0.36, Math.min(17, w / 8.4), view.special ? '#ffd9a0' : '#3a2a14', 'center', FONT_UI, true);
-    if (!view.special && view.tags && view.tags.length) {
-      text(view.tags.slice(0, 2).join(' · ').toUpperCase(), x + w / 2, y + h - 44, 10.5, '#8a6d3b', 'center', FONT_UI, true, 'middle');
+    let nameSize = Math.min(19, w / 7.6);
+    ctx.font = `700 ${nameSize}px ${FONT_UI}`;
+    while (ctx.measureText(view.name).width > w - 14 && nameSize > 11) {
+      nameSize -= 1; ctx.font = `700 ${nameSize}px ${FONT_UI}`;
     }
+    text(view.name, x + w / 2, y + 38 + h * 0.36, nameSize, view.special ? '#ffd9a0' : '#3a2a14', 'center', FONT_UI, true);
     // taste/heat tags
     if (!view.special) {
-      const ty = y + h - 30;
+      const ty = y + h - 34;
       ctx.fillStyle = '#2dd4bf';
-      rr(ctx, x + 8, ty, (w - 20) / 2, 20, 6); ctx.fill();
+      rr(ctx, x + 8, ty, (w - 20) / 2, 24, 6); ctx.fill();
       ctx.fillStyle = '#e8590c';
-      rr(ctx, x + 12 + (w - 20) / 2, ty, (w - 20) / 2, 20, 6); ctx.fill();
-      text(`TASTE ${view.taste}`, x + 8 + (w - 20) / 4, ty + 10, 12.5, '#083f3a', 'center', FONT_UI, true, 'middle');
-      text(`HEAT ${view.heat}`, x + 12 + (w - 20) / 2 + (w - 20) / 4, ty + 10, 12.5, '#fff', 'center', FONT_UI, true, 'middle');
+      rr(ctx, x + 12 + (w - 20) / 2, ty, (w - 20) / 2, 24, 6); ctx.fill();
+      text(`TASTE ${view.taste}`, x + 8 + (w - 20) / 4, ty + 12, 14, '#083f3a', 'center', FONT_UI, true, 'middle');
+      text(`HEAT ${view.heat}`, x + 12 + (w - 20) / 2 + (w - 20) / 4, ty + 12, 14, '#fff', 'center', FONT_UI, true, 'middle');
     } else {
       const kindLabel = { haggle: 'HAGGLE', haggle2: 'HAGGLE', coupon: 'COUPON', firework: 'FREE!', rush: 'FREE!', draw2: 'DRAW', draw3: 'DRAW', broth2: 'BROTH', sample: 'SAMPLES', tipjar: 'COINS', parade: 'PARADE', patience3: 'PATIENCE' }[view.kind] || 'CALL-OUT';
-      text(kindLabel, x + w / 2, y + h - 24, 12, '#ffb347', 'center', FONT_UI, true, 'middle');
+      text(kindLabel, x + w / 2, y + h - 22, 14.5, '#ffb347', 'center', FONT_UI, true, 'middle');
     }
     if (selected) {
       ctx.strokeStyle = C.teal; ctx.lineWidth = 3.5;
@@ -191,38 +192,20 @@ export function createCards(R) {
     const endless = modeOf(G) === 'endless';
     text(endless ? `Act ${actOf(run.watch)}/3 · Loop ${loopOf(run.watch) + 1}` : `Act ${actOf(run.watch)}/3`,
       322, 28, 17, C.teal, 'left', FONT_UI, true, 'middle');
-    for (let w = 1; w <= 3; w += 1) {
-      const act = actOf(run.watch);
-      const lit = (endless && loopOf(run.watch) > 0) || w <= act;
-      ctx.globalAlpha = lit ? 1 : 0.32;
-      drawIcon('lantern', 458 + (w - 1) * 21, 28, 30);
-      ctx.globalAlpha = 1;
-    }
     // mode pill — always visible, color-coded per mode
     const modeDef = MODES.find((m) => m.id === modeOf(G));
     const pillTxt = modeLabel(G);
     ctx.font = `700 14px ${FONT_UI}`;
     const pillW = ctx.measureText(pillTxt).width + 26;
     ctx.fillStyle = modeDef ? modeDef.color : '#f59e0b';
-    rr(ctx, 512, 12, pillW, 32, 16); ctx.fill();
-    text(pillTxt, 512 + pillW / 2, 28, 14, '#141126', 'center', FONT_UI, true, 'middle');
-    let infoX = 512 + pillW + 16;
+    rr(ctx, 440, 12, pillW, 32, 16); ctx.fill();
+    text(pillTxt, 440 + pillW / 2, 28, 15, '#141126', 'center', FONT_UI, true, 'middle');
+    let infoX = 440 + pillW + 20;
     if (G.battle && G.screen === 'battle') {
       const B = G.battle;
-      text(`Turn ${B.turn}`, infoX, 28, 15.5, C.muted, 'left', FONT_UI, true, 'middle');
-      infoX += 58;
-      const flames = Math.max(B.maxEnergy, Math.min(6, B.energy));
-      for (let i = 0; i < flames; i += 1) {
-        ctx.fillStyle = i < B.energy ? '#ff8a3c' : '#3a3f52';
-        ctx.beginPath();
-        ctx.moveTo(infoX + i * 19, 39);
-        ctx.quadraticCurveTo(infoX + 8 + i * 19, 15, infoX + 16 + i * 19, 39);
-        ctx.closePath(); ctx.fill();
-      }
-      infoX += flames * 19 + 12;
-      text(`Draw ${B.drawPile.length} · Disc ${B.discardPile.length}`, infoX, 28, 15, '#ffd9a0', 'left', FONT_UI, true, 'middle');
+      text(`Turn ${B.turn} · Draw ${B.drawPile.length} · Disc ${B.discardPile.length}`, infoX, 28, 16.5, '#ffd9a0', 'left', FONT_UI, true, 'middle');
     } else {
-      text(`Deck ${run.deck.length} cards`, infoX, 28, 15, '#ffd9a0', 'left', FONT_UI, true, 'middle');
+      text(`Deck ${run.deck.length} cards`, infoX, 28, 16.5, '#ffd9a0', 'left', FONT_UI, true, 'middle');
     }
     let bx = 952;
     const bw = 58;

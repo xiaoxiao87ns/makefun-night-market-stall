@@ -54,6 +54,26 @@ export function createPeople(R) {
     ctx.beginPath(); ctx.ellipse(cx + 5 * s, y + 215 * s, 82 * s, 13 * s, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,0.38)';
     ctx.beginPath(); ctx.ellipse(cx, y + 214 * s, 68 * s, 10 * s, 0, 0, Math.PI * 2); ctx.fill();
+    // neck cylinder with chin shadow: head sits ON the body, not pasted over it
+    ctx.fillStyle = skin;
+    rr(ctx, cx - 13 * s, y + 118 * s, 26 * s, 26 * s, 8 * s); ctx.fill();
+    ctx.fillStyle = 'rgba(90,40,15,0.38)';
+    rr(ctx, cx - 13 * s, y + 118 * s, 26 * s, 13 * s, 6 * s); ctx.fill();
+    ctx.fillStyle = 'rgba(255,220,180,0.35)';
+    ctx.fillRect(cx - 11 * s, y + 124 * s, 6 * s, 18 * s);
+    // shoulder masses: rounded deltoids under the sleeves
+    for (const sx of [-56, 56]) {
+      const shGrad = ctx.createRadialGradient(cx + (sx - 8) * s, y + 140 * s, 4, cx + sx * s, y + 150 * s, 30 * s);
+      shGrad.addColorStop(0, 'rgba(255,230,190,0.30)');
+      shGrad.addColorStop(0.5, 'rgba(255,230,190,0)');
+      shGrad.addColorStop(1, 'rgba(20,8,20,0.38)');
+      ctx.fillStyle = cloth;
+      ctx.beginPath(); ctx.ellipse(cx + sx * s, y + 152 * s, 24 * s, 20 * s, sx < 0 ? 0.5 : -0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = shGrad;
+      ctx.beginPath(); ctx.ellipse(cx + sx * s, y + 152 * s, 24 * s, 20 * s, sx < 0 ? 0.5 : -0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.6 * s;
+      ctx.beginPath(); ctx.ellipse(cx + sx * s, y + 152 * s, 24 * s, 20 * s, sx < 0 ? 0.5 : -0.5, Math.PI * 0.6, Math.PI * 1.75); ctx.stroke();
+    }
     // body: big torso with collar, belt and buttons (readable silhouette at thumbnail size)
     const torsoGrad = ctx.createLinearGradient(cx - 60 * s, y + 130 * s, cx + 60 * s, y + 216 * s);
     torsoGrad.addColorStop(0, cloth);
@@ -89,6 +109,13 @@ export function createPeople(R) {
     ctx.quadraticCurveTo(cx + 40 * s, y + 176 * s, cx + 30 * s, y + 218 * s);
     ctx.lineTo(cx + 62 * s, y + 218 * s); ctx.lineTo(cx + 62 * s, y + 132 * s);
     ctx.closePath(); ctx.fill();
+    const belly = ctx.createRadialGradient(cx - 22 * s, y + 162 * s, 6, cx - 14 * s, y + 178 * s, 58 * s);
+    belly.addColorStop(0, 'rgba(255,226,180,0.26)');
+    belly.addColorStop(1, 'rgba(255,226,180,0)');
+    ctx.fillStyle = belly;
+    ctx.beginPath(); ctx.ellipse(cx - 14 * s, y + 178 * s, 46 * s, 38 * s, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(16,6,18,0.30)'; // hem shade grounds the torso
+    ctx.fillRect(cx - 62 * s, y + 202 * s, 124 * s, 16 * s);
     ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 2.4 * s; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(cx - 40 * s, y + 158 * s); ctx.quadraticCurveTo(cx - 34 * s, y + 184 * s, cx - 42 * s, y + 206 * s); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(cx + 44 * s, y + 162 * s); ctx.quadraticCurveTo(cx + 38 * s, y + 186 * s, cx + 46 * s, y + 204 * s); ctx.stroke();
@@ -125,7 +152,7 @@ export function createPeople(R) {
     const armL = [cx - 58 * s, y + 150 * s, cx - 82 * s - armSwing, y + (mood === 'happy' ? 128 : 196) * s - cheer];
     const armR = [cx + 58 * s, y + 150 * s, cx + 84 * s + armSwing, y + (selected || mood === 'happy' ? 118 : 196) * s + wave - cheer];
     ctx.lineCap = 'round';
-    for (const [lw, col, dx, dy] of [[22 * s, INK, 0, 0], [17 * s, cloth, 0, 0], [6 * s, 'rgba(255,220,170,0.35)', -3 * s, -3 * s]]) {
+    for (const [lw, col, dx, dy] of [[26 * s, INK, 0, 0], [20 * s, cloth, 0, 0], [7 * s, 'rgba(255,220,170,0.40)', -4 * s, -4 * s], [8 * s, 'rgba(20,8,20,0.28)', 5 * s, 5 * s]]) {
       ctx.strokeStyle = col; ctx.lineWidth = lw;
       ctx.beginPath(); ctx.moveTo(armL[0] + dx, armL[1] + dy); ctx.lineTo(armL[2] + dx, armL[3] + dy); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(armR[0] + dx, armR[1] + dy); ctx.lineTo(armR[2] + dx, armR[3] + dy); ctx.stroke();
@@ -168,6 +195,16 @@ export function createPeople(R) {
     ctx.beginPath(); ctx.ellipse(cx + 34 * s, y + 104 * s, 24 * s, 42 * s, 0.25, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(255,170,90,0.16)';
     ctx.beginPath(); ctx.ellipse(cx - 30 * s, y + 82 * s, 20 * s, 30 * s, -0.4, 0, Math.PI * 2); ctx.fill();
+    // cheek mounds + jaw shade: a round face with planes, not a flat disc
+    for (const [mx, ma] of [[-24, 0.20], [24, 0.10]]) {
+      const cheek = ctx.createRadialGradient(cx + mx * s, y + 108 * s, 2, cx + mx * s, y + 108 * s, 17 * s);
+      cheek.addColorStop(0, `rgba(255,205,160,${ma})`);
+      cheek.addColorStop(1, 'rgba(255,205,160,0)');
+      ctx.fillStyle = cheek;
+      ctx.beginPath(); ctx.arc(cx + mx * s, y + 108 * s, 17 * s, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(110,50,20,0.22)';
+    ctx.beginPath(); ctx.ellipse(cx + 4 * s, y + 136 * s, 30 * s, 12 * s, 0, 0, Math.PI); ctx.fill();
     ctx.restore();
     ctx.strokeStyle = INK; ctx.lineWidth = 3.2 * s; ctx.lineJoin = 'round';
     ctx.beginPath(); ctx.arc(cx, y + 96 * s, 44 * s, 0, Math.PI * 2); ctx.stroke();
@@ -317,10 +354,15 @@ export function createPeople(R) {
       ctx.arc(cx, y + 124 * s, 11 * s, 1.2 * Math.PI, 1.8 * Math.PI);
     }
     ctx.stroke();
-    if (mood === 'happy' || ratio > 0.55) {
-      ctx.fillStyle = 'rgba(224,90,90,0.45)';
-      ctx.beginPath(); ctx.arc(cx - 27 * s, y + 110 * s, 8 * s, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(cx + 27 * s, y + 110 * s, 8 * s, 0, Math.PI * 2); ctx.fill();
+    { // blush always on, soft radial (stronger when happy)
+      const blushA = mood === 'happy' ? 0.55 : ratio > 0.55 ? 0.42 : 0.26;
+      for (const bx2 of [-27, 27]) {
+        const bl = ctx.createRadialGradient(cx + bx2 * s, y + 111 * s, 1, cx + bx2 * s, y + 111 * s, 11 * s);
+        bl.addColorStop(0, `rgba(232,96,96,${blushA})`);
+        bl.addColorStop(1, 'rgba(232,96,96,0)');
+        ctx.fillStyle = bl;
+        ctx.beginPath(); ctx.arc(cx + bx2 * s, y + 111 * s, 11 * s, 0, Math.PI * 2); ctx.fill();
+      }
     }
     if (urgent) { // sweat drop: this guest leaves next turn
       ctx.fillStyle = '#7dd3fc';
@@ -361,7 +403,7 @@ export function createPeople(R) {
     const wantsTxt = g.boss ? 'BOSS GUEST'
       : g.intent === 'craving' ? (g.intentLabel || 'Craves a dish').toUpperCase()
       : `WANTS ${(INTENTS[g.intent] ? INTENTS[g.intent].label.replace(/^Wants /, '') : g.intent).toUpperCase()}`;
-    let wantsSize = 16.5 * s;
+    let wantsSize = 18.5 * s;
     ctx.font = `700 ${wantsSize}px ${FONT_UI}`;
     while (ctx.measureText(wantsTxt).width > w - 44 * s && wantsSize > 10) {
       wantsSize -= 1; ctx.font = `700 ${wantsSize}px ${FONT_UI}`;
@@ -375,11 +417,11 @@ export function createPeople(R) {
     rr(ctx, x + w / 2 - ww / 2 + 3 * s, y + 8 * s, ww - 6 * s, 11 * s, 5.5 * s); ctx.fill();
     text(wantsTxt, x + w / 2, y + 19.5 * s, wantsSize, '#fff7ed', 'center', FONT_UI, true, 'middle');
     // name plate on the torso
-    ctx.font = `700 ${16.5 * s}px ${FONT_UI}`;
+    ctx.font = `700 ${18 * s}px ${FONT_UI}`;
     const nameW = ctx.measureText(g.name).width + 24 * s;
     ctx.fillStyle = 'rgba(10,8,20,0.78)';
     rr(ctx, cx - nameW / 2, y + 184 * s, nameW, 25 * s, 12 * s); ctx.fill();
-    text(g.name, cx, y + 196.5 * s, 16.5 * s, '#f2ead8', 'center', FONT_UI, true, 'middle');
+    text(g.name, cx, y + 196.5 * s, 18 * s, '#f2ead8', 'center', FONT_UI, true, 'middle');
     // patience bar with turns-left accounting, pinned to the guest
     if (!g.boss) {
       const pw = w - 24 * s; const py = y + h - 50 * s;
@@ -393,16 +435,14 @@ export function createPeople(R) {
       for (let ti = 1; ti < g.maxPatience; ti += 1) {
         ctx.fillRect(x + 12 * s + (pw * ti) / g.maxPatience, py + 2 * s, 2, 17 * s);
       }
-      const patTxt = urgent
-        ? `LEAVES NEXT TURN!  PATIENCE ${g.patience}/${g.maxPatience}`
-        : `PATIENCE ${g.patience}/${g.maxPatience} · ${g.patience} TURN${g.patience === 1 ? '' : 'S'} LEFT`;
+      const patTxt = urgent ? `LEAVES NEXT TURN! ${g.patience}/${g.maxPatience}` : `${g.patience}/${g.maxPatience} · ${g.patience} LEFT`;
       // dark ink on the bright fill (white-on-green failed contrast); the dark
       // track side keeps a soft halo so the tail of the line stays readable
-      ctx.font = `700 ${13.5 * s}px ${FONT_UI}`;
+      ctx.font = `700 ${16 * s}px ${FONT_UI}`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.strokeStyle = 'rgba(255,250,235,0.55)'; ctx.lineWidth = 3;
       ctx.strokeText(patTxt, x + w / 2, py + 10.5 * s);
-      text(patTxt, x + w / 2, py + 10.5 * s, 13.5 * s, '#17240f', 'center', FONT_UI, true, 'middle');
+      text(patTxt, x + w / 2, py + 10.5 * s, 16 * s, '#17240f', 'center', FONT_UI, true, 'middle');
     } else {
       ctx.fillStyle = 'rgba(10,8,20,0.85)';
       rr(ctx, x + 12 * s, y + h - 50 * s, w - 24 * s, 21 * s, 10 * s); ctx.fill();
@@ -411,13 +451,13 @@ export function createPeople(R) {
     // payout pill overlapping the card's bottom edge: what serving this guest pays right now
     if (opts.payout !== undefined && opts.payout !== null) {
       const payTxt = opts.preview ? `IF COOKED: ~${opts.payout} COINS` : `PAYS ~${opts.payout} COINS`;
-      ctx.font = `700 ${17.5 * s}px ${FONT_UI}`;
+      ctx.font = `700 ${20 * s}px ${FONT_UI}`;
       const payW = ctx.measureText(payTxt).width + 38 * s;
       ctx.fillStyle = opts.match ? '#facc15' : 'rgba(20,16,34,0.92)';
       rr(ctx, x + w / 2 - payW / 2, y + h - 27 * s, payW, 33 * s, 16 * s); ctx.fill();
       ctx.strokeStyle = opts.match ? '#fff7ed' : '#55608c'; ctx.lineWidth = 2.4;
       rr(ctx, x + w / 2 - payW / 2, y + h - 27 * s, payW, 33 * s, 16 * s); ctx.stroke();
-      text(payTxt, x + w / 2, y + h - 10.5 * s, 17.5 * s, opts.match ? '#7c2d12' : '#9aa3c7', 'center', FONT_UI, true, 'middle');
+      text(payTxt, x + w / 2, y + h - 10.5 * s, 20 * s, opts.match ? '#7c2d12' : '#9aa3c7', 'center', FONT_UI, true, 'middle');
     } else if (opts.intentLine) {
       text(g.intentLabel || '', x + w / 2, y + h - 12 * s, 13.5 * s, '#ffd9a0', 'center', FONT_UI, true, 'middle');
     }
@@ -468,6 +508,16 @@ export function createPeople(R) {
     ctx.beginPath(); ctx.ellipse(x, y + 196, 48, 10, 0, 0, Math.PI * 2); ctx.fill();
     // body: apron + shirt, ink-outlined with a cel-shade side
     const INK = 'rgba(46,28,18,0.62)';
+    ctx.fillStyle = '#f2c9a0'; // neck + chin shadow
+    rr(ctx, x - 10, cy + 72, 20, 20, 6); ctx.fill();
+    ctx.fillStyle = 'rgba(90,40,15,0.38)';
+    rr(ctx, x - 10, cy + 72, 20, 10, 5); ctx.fill();
+    for (const sx of [-42, 42]) { // shoulder masses
+      ctx.fillStyle = '#8c3b2a';
+      ctx.beginPath(); ctx.ellipse(x + sx, cy + 98, 18, 15, sx < 0 ? 0.5 : -0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,230,190,0.22)';
+      ctx.beginPath(); ctx.ellipse(x + sx - 5, cy + 92, 10, 7, -0.4, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.fillStyle = '#8c3b2a';
     rr(ctx, x - 46, cy + 84, 92, 108, 20); ctx.fill();
     ctx.save();
@@ -492,6 +542,16 @@ export function createPeople(R) {
     ctx.fillStyle = 'rgba(150,110,60,0.20)'; // apron shadow side + hem shade
     ctx.fillRect(x + 14, cy + 92, 20, 86);
     ctx.fillRect(x - 34, cy + 164, 68, 14);
+    const apronLight = ctx.createRadialGradient(x - 14, cy + 118, 4, x - 8, cy + 132, 44);
+    apronLight.addColorStop(0, 'rgba(255,255,255,0.38)');
+    apronLight.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = apronLight;
+    ctx.beginPath(); ctx.ellipse(x - 8, cy + 132, 30, 40, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(120,85,40,0.35)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    for (const fx of [-22, 0, 22]) { // apron cloth folds
+      ctx.beginPath(); ctx.moveTo(x + fx, cy + 100);
+      ctx.quadraticCurveTo(x + fx + 3, cy + 138, x + fx - 2, cy + 172); ctx.stroke();
+    }
     ctx.restore();
     ctx.strokeStyle = '#8a6d3b'; ctx.lineWidth = 2.5;
     rr(ctx, x - 34, cy + 92, 68, 86, 14); ctx.stroke();
@@ -596,9 +656,13 @@ export function createPeople(R) {
     }
     ctx.strokeStyle = '#26202e'; ctx.lineWidth = 3; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.arc(x, cy + 60, 12, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
-    ctx.fillStyle = 'rgba(224,90,90,0.5)';
-    ctx.beginPath(); ctx.arc(x - 20, cy + 64, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(x + 20, cy + 64, 6, 0, Math.PI * 2); ctx.fill();
+    for (const bx3 of [-20, 20]) { // soft radial blush
+      const bl2 = ctx.createRadialGradient(x + bx3, cy + 64, 1, x + bx3, cy + 64, 9);
+      bl2.addColorStop(0, 'rgba(232,96,96,0.55)');
+      bl2.addColorStop(1, 'rgba(232,96,96,0)');
+      ctx.fillStyle = bl2;
+      ctx.beginPath(); ctx.arc(x + bx3, cy + 64, 9, 0, Math.PI * 2); ctx.fill();
+    }
     // name plate
     ctx.fillStyle = 'rgba(10,8,20,0.8)';
     rr(ctx, x - 54, y + 200, 108, 24, 12); ctx.fill();

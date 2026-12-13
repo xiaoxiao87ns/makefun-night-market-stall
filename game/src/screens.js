@@ -150,6 +150,70 @@ export function createScreens(R) {
         drawIcon('lantern', lx, ly, 26);
       }
     }
+    // midground market filling the map's middle: layered shophouse rows with
+    // lit windows, neighbour stall canopies and crowd clusters between the
+    // nodes, all dimmed so the glowing path still owns the eye
+    for (let row = 0; row < 2; row += 1) {
+      const baseY = row === 0 ? 452 : 578;
+      const alpha = row === 0 ? 0.55 : 0.8;
+      for (let i = 0; i < 7; i += 1) {
+        const bw2 = 128 + ((i * 53 + row * 31) % 44);
+        const bh2 = 92 + ((i * 71 + row * 47) % 74);
+        const bx2 = 36 + i * 152 + (row ? 58 : 0);
+        ctx.fillStyle = `rgba(16,20,42,${alpha})`;
+        ctx.fillRect(bx2, baseY - bh2, bw2, bh2);
+        ctx.fillStyle = `rgba(30,36,68,${alpha})`; // tiled roof cap
+        ctx.beginPath();
+        ctx.moveTo(bx2 - 8, baseY - bh2); ctx.lineTo(bx2 + bw2 / 2, baseY - bh2 - 26);
+        ctx.lineTo(bx2 + bw2 + 8, baseY - bh2); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = `rgba(255,179,71,${0.16 * alpha + 0.08})`; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(bx2 - 8, baseY - bh2); ctx.lineTo(bx2 + bw2 / 2, baseY - bh2 - 26); ctx.lineTo(bx2 + bw2 + 8, baseY - bh2); ctx.stroke();
+        for (let wy = 0; wy < 3; wy += 1) { // lit windows, hashed on/off
+          for (let wx = 0; wx < 3; wx += 1) {
+            const lit = ((i * 7 + wx * 3 + wy * 5 + row * 11) % 4) !== 0;
+            ctx.fillStyle = lit ? `rgba(255,196,100,${0.5 * alpha})` : `rgba(40,48,84,${alpha})`;
+            ctx.fillRect(bx2 + 14 + wx * (bw2 / 3.4), baseY - bh2 + 16 + wy * 30, 17, 21);
+            ctx.fillStyle = `rgba(60,30,10,${0.55 * alpha})`;
+            ctx.fillRect(bx2 + 14 + wx * (bw2 / 3.4) + 7.5, baseY - bh2 + 16 + wy * 30, 2, 21);
+          }
+        }
+        // striped stall canopy at street level of each shophouse
+        const canY = baseY - 34;
+        for (let k = 0; k < 5; k += 1) {
+          ctx.fillStyle = k % 2 ? `rgba(140,59,42,${0.75 * alpha})` : `rgba(232,201,122,${0.7 * alpha})`;
+          ctx.beginPath();
+          ctx.moveTo(bx2 + 6 + k * (bw2 / 5.4), canY); ctx.lineTo(bx2 + 6 + (k + 1) * (bw2 / 5.4), canY);
+          ctx.lineTo(bx2 + 2 + (k + 1) * (bw2 / 5.4), canY - 17); ctx.lineTo(bx2 + 10 + k * (bw2 / 5.4), canY - 17);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.fillStyle = `rgba(255,190,90,${0.30 * alpha})`; // stall glow under canopy
+        ctx.fillRect(bx2 + 10, canY + 2, bw2 - 20, 26);
+      }
+    }
+    // crowd clusters drifting through the middle streets
+    for (let i = 0; i < 30; i += 1) {
+      const cxp = 56 + ((i * 197) % 1000);
+      const cyp = 452 + ((i * 61) % 150);
+      const bob = ui.reduceFlicker ? 0 : Math.sin(now / 680 + i * 1.7) * 2.2;
+      const sc = 0.8 + (cyp - 452) / 150 * 0.45;
+      ctx.fillStyle = 'rgba(7,9,20,0.78)';
+      ctx.beginPath(); ctx.arc(cxp, cyp + bob, 8.5 * sc, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(cxp, cyp + 17 * sc + bob, 10.5 * sc, 13 * sc, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,190,110,0.20)'; // lantern rim on heads
+      ctx.beginPath(); ctx.arc(cxp - 3 * sc, cyp - 3 * sc + bob, 5 * sc, Math.PI * 0.8, Math.PI * 1.6); ctx.fill();
+    }
+    // two diagonal lantern strings crossing the middle sky
+    for (const [sx, sy, ex, ey, sag2] of [[40, 196, 1080, 330, 54], [1080, 210, 60, 372, 62]]) {
+      ctx.strokeStyle = 'rgba(217,164,65,0.42)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo((sx + ex) / 2, (sy + ey) / 2 + sag2 * 2, ex, ey); ctx.stroke();
+      for (let i = 1; i < 13; i += 1) {
+        const tt = i / 13;
+        const lx = (1 - tt) * (1 - tt) * sx + 2 * (1 - tt) * tt * ((sx + ex) / 2) + tt * tt * ex;
+        const ly = (1 - tt) * (1 - tt) * sy + 2 * (1 - tt) * tt * ((sy + ey) / 2 + sag2 * 2) + tt * tt * ey;
+        drawIcon('lantern', lx, ly + 11, 23);
+      }
+    }
     // edges: travelled = solid green, reachable next = animated gold dashes
     // flowing toward the choice, future = faint
     for (const n of map.nodes) {
