@@ -1,5 +1,5 @@
-// Static game data: 48 ingredients + 14 special cards (62 distinct cards), 38 recipes,
-// 20 stall tools (relics), 12 events, 16 guest types and the 4 game modes. Pure data (plus tiny helper lookups) so the headless test driver and the
+// Static game data: 54 ingredients + 16 special cards (70 distinct cards), 44 recipes,
+// 24 stall tools (relics), 16 events, 20 guest types and the 4 game modes. Pure data (plus tiny helper lookups) so the headless test driver and the
 // browser game share exactly the same rules.
 
 export const INGREDIENTS = {
@@ -51,6 +51,12 @@ export const INGREDIENTS = {
   bun:      { id: 'bun',      name: 'Steamed Bun',   taste: 2, heat: 0, tags: ['grain'],                   color: '#fff7ed', icon: 'bun' },
   flatbread:{ id: 'flatbread', name: 'Flatbread',    taste: 2, heat: 1, tags: ['grain'],                   color: '#eab308', icon: 'flatbread' },
   vermicelli:{ id: 'vermicelli', name: 'Glass Vermicelli', taste: 2, heat: 0, tags: ['noodle', 'grain'],     color: '#bae6fd', icon: 'noodles' },
+  taro:     { id: 'taro',     name: 'Taro',          taste: 2, heat: 0, tags: ['veg', 'sweet', 'hearty'], color: '#c4b5fd', icon: 'taro' },
+  mango:    { id: 'mango',    name: 'Mango',         taste: 3, heat: 0, tags: ['sweet'],                  color: '#fbbf24', icon: 'mango' },
+  coconut:  { id: 'coconut',  name: 'Coconut Milk',  taste: 2, heat: 0, tags: ['veg', 'sweet'],           color: '#f5f5f4', icon: 'coconut' },
+  mint:     { id: 'mint',     name: 'Fresh Mint',    taste: 1, heat: 1, tags: ['veg'],                    color: '#34d399', icon: 'mint' },
+  saltedegg:{ id: 'saltedegg',name: 'Salted Egg Yolk', taste: 3, heat: 1, tags: ['protein', 'hearty'],    color: '#f97316', icon: 'saltedegg' },
+  driedshrimp:{ id: 'driedshrimp', name: 'Dried Shrimp', taste: 3, heat: 1, tags: ['seafood'],           color: '#fb7185', icon: 'driedshrimp' },
 };
 
 export const SPECIAL_CARDS = {
@@ -68,6 +74,8 @@ export const SPECIAL_CARDS = {
   secondhelping: { id: 'secondhelping', name: 'Second Helping', cost: 2, kind: 'draw3', icon: 'noodles', desc: 'Draw 3 cards. Hungry hands move fast.' },
   parade: { id: 'parade', name: 'Street Parade', cost: 2, kind: 'parade', icon: 'flag', desc: '+2 patience to every guest and draw 1 card.' },
   tipjar: { id: 'tipjar', name: 'Tip Jar Rattle', cost: 1, kind: 'tipjar', icon: 'coin', desc: 'Gain 8 coins now, but every guest loses 1 patience.' },
+  lanternchain: { id: 'lanternchain', name: 'Light the Lantern Chain', cost: 1, kind: 'streak2', icon: 'chain', desc: 'Light 2 Lantern Streak lanterns (+20% matched coins) and draw 1 card.' },
+  grandopening: { id: 'grandopening', name: 'Grand Opening Ribbon', cost: 1, kind: 'opening', icon: 'flag', desc: 'Gain 1 Heat energy, +1 patience to every guest, draw 1 card.' },
 };
 
 export const RECIPES = [
@@ -109,6 +117,12 @@ export const RECIPES = [
   { id: 'seaweed-egg-soup', name: 'Seaweed Egg Soup', ingredients: ['seaweed', 'egg', 'tofu'], tags: ['veg'], bonusTaste: 2, bonusHeat: 1, blurb: 'Light, briny, soothing.' },
   { id: 'lotus-pork-soup', name: 'Lotus Root Pork Soup', ingredients: ['lotus', 'pork', 'ginger'], tags: ['hearty'], bonusTaste: 3, bonusHeat: 2, blurb: 'Crisp lotus, warming broth.' },
   { id: 'sprout-shrimp-noodles', name: 'Sprout Shrimp Noodles', ingredients: ['sprouts', 'shrimp', 'noodles'], tags: ['seafood', 'noodle'], bonusTaste: 3, bonusHeat: 1, blurb: 'Crunch, snap, slurp.' },
+  { id: 'taro-coconut-pudding', name: 'Taro Coconut Pudding', ingredients: ['taro', 'coconut', 'sugar'], tags: ['sweet', 'veg'], bonusTaste: 3, bonusHeat: 1, blurb: 'Silky purple, warm coconut.' },
+  { id: 'mango-sticky-rice', name: 'Mango Sticky Rice', ingredients: ['mango', 'rice', 'coconut'], tags: ['sweet'], bonusTaste: 4, bonusHeat: 1, blurb: 'Golden mango over pearl rice.' },
+  { id: 'salted-egg-noodles', name: 'Salted Egg Yolk Noodles', ingredients: ['saltedegg', 'noodles', 'scallion'], tags: ['noodle', 'hearty'], bonusTaste: 3, bonusHeat: 2, blurb: 'Sandy gold clings to every strand.' },
+  { id: 'dried-shrimp-rice', name: 'Dried Shrimp Fried Rice', ingredients: ['driedshrimp', 'rice', 'egg'], tags: ['seafood'], bonusTaste: 3, bonusHeat: 2, blurb: 'Tiny shrimp, huge umami.' },
+  { id: 'mint-mushroom-rice', name: 'Mint Mushroom Rice', ingredients: ['mint', 'mushroom', 'rice'], tags: ['veg'], bonusTaste: 2, bonusHeat: 2, blurb: 'Cool mint over earthy grains.' },
+  { id: 'taro-pork-stew', name: 'Taro Pork Stew', ingredients: ['taro', 'pork', 'ginger'], tags: ['hearty'], bonusTaste: 3, bonusHeat: 2, blurb: 'Melting taro, warming ginger.' },
 ];
 
 export const RECIPE_BY_ID = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
@@ -134,6 +148,10 @@ export const TOOLS = [
   { id: 'silk-apron', icon: 'apron', name: 'Silk Apron', desc: 'Big Mess leftovers gain +2 extra Broth Base.' },
   { id: 'stone-mortar', icon: 'mortar', name: 'Stone Mortar', desc: 'Garlic, Ginger and Sichuan Pepper each give +1 Heat.' },
   { id: 'mooncake-tin', icon: 'mooncake', name: 'Mooncake Tin', desc: 'Sweet dishes gain +4 Taste.' },
+  { id: 'grand-lantern-chain', icon: 'chain', name: 'Grand Lantern Chain', desc: 'Lantern Streak pays +20% per lit lantern instead of +10%.' },
+  { id: 'ginger-tea-kettle', icon: 'kettle', name: 'Ginger Tea Kettle', desc: 'Matched serves restore +1 patience to every other guest.' },
+  { id: 'pearl-abacus', icon: 'abacus', name: 'Pearl Abacus', desc: 'Matched serves pay +1 coin per relic you own.' },
+  { id: 'dragon-pepper-string', icon: 'pepperstring', name: 'Dragon Pepper String', desc: 'Spicy dishes gain +2 Taste.' },
 ];
 
 export const TOOL_BY_ID = Object.fromEntries(TOOLS.map((t) => [t.id, t]));
@@ -237,6 +255,38 @@ export const EVENTS = [
       { label: 'Ignore the whisper', detail: 'It stings: lose 2 reputation, but your focus sharpens (+3 Broth Base).', effect: { rep: -2, broth: 3 } },
     ],
   },
+  {
+    id: 'dragon-dance', title: 'Dragon Dance Detour',
+    text: 'A dragon dance winds straight through the market and the whole queue turns to watch the drums.',
+    choices: [
+      { label: 'Feed the drummers', detail: 'Pay 5 coins; the dragon bows to your stall: +3 reputation.', effect: { coins: -5, rep: 3 } },
+      { label: 'Sell snacks to the crowd', detail: 'Everyone is hungry after cheering: gain 12 coins.', effect: { coins: 12 } },
+    ],
+  },
+  {
+    id: 'tea-master', title: 'The Tea Master',
+    text: 'An old tea master tastes your broth, nods once, and offers to teach your kettle a trick.',
+    choices: [
+      { label: 'Learn the trick', detail: 'Next battle guests arrive with +2 patience.', effect: { nextPatience: 2 } },
+      { label: 'Buy his best leaves', detail: 'Pay 7 coins; a random ingredient is upgraded.', effect: { coins: -7, upgrade: true } },
+    ],
+  },
+  {
+    id: 'fireworks-show', title: 'Riverside Fireworks',
+    text: 'Fireworks bloom over the river and every lantern in the market looks small and brave.',
+    choices: [
+      { label: 'Watch with the queue', detail: 'Shared wonder: +2 reputation, +2 Broth Base.', effect: { rep: 2, broth: 2 } },
+      { label: 'Keep the wok roaring', detail: 'Fireworks make people hungry: gain 13 coins.', effect: { coins: 13 } },
+    ],
+  },
+  {
+    id: 'lost-child', title: 'A Lost Little Guest',
+    text: 'A small child in a paper crown is crying by the lanterns, clutching an empty bowl.',
+    choices: [
+      { label: 'Feed her and find her family', detail: 'The reunion is loud and happy: +3 reputation.', effect: { rep: 3 } },
+      { label: 'Give her a sweet bun', detail: 'Pay 3 coins; she guards your stall like a tiny lion (+2 Broth Base).', effect: { coins: -3, broth: 2 } },
+    ],
+  },
 ];
 
 export const INTENTS = {
@@ -266,6 +316,10 @@ export const GUEST_TYPES = [
   { id: 'apprentice', name: 'Chef Apprentice', intents: ['craving', 'spicy'], patience: [6, 8], coinMult: 2, blurb: 'Takes notes. Pays double.' },
   { id: 'fisher', name: 'River Fisher', intents: ['seafood', 'hearty'], patience: [7, 9], coinMult: 1, blurb: 'Knows exactly what fresh means.' },
   { id: 'poet', name: 'Midnight Poet', intents: ['sweet', 'noodle', 'craving'], patience: [8, 10], coinMult: 1, blurb: 'Will rhyme about your noodles.' },
+  { id: 'painter', name: 'Lantern Painter', intents: ['sweet', 'vegetarian'], patience: [8, 10], coinMult: 1, blurb: 'Paints what she tastes.' },
+  { id: 'conductor', name: 'Night Bus Conductor', intents: ['noodle', 'hearty'], patience: [5, 7], coinMult: 1, blurb: 'Last route, first appetite.' },
+  { id: 'captain', name: 'Crab Boat Captain', intents: ['seafood', 'craving'], patience: [7, 9], coinMult: 2, blurb: 'Pays double for the real catch.' },
+  { id: 'dancer', name: 'Dance Troupe Lead', intents: ['sweet', 'spicy'], patience: [6, 8], coinMult: 1, blurb: 'Encore first, supper second.' },
 ];
 
 export const STARTING_DECK = [

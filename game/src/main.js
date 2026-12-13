@@ -274,7 +274,7 @@ if (shot) {
   }
   requestAnimationFrame(paint);
 } else {
-  status.textContent = 'Night Market Stall — cook to order: 62 cards, 38 recipes, 20 relics, 3 acts. Click a mode card — Classic, Daily, Endless or Challenge — to start.';
+  status.textContent = 'Night Market Stall — cook to order: 70 cards, 44 recipes, 24 relics, 20 guests, 3 acts. Click a mode card — Classic, Daily, Endless or Challenge — to start.';
   function frame(now) {
     requestAnimationFrame(frame);
     handleKeys();

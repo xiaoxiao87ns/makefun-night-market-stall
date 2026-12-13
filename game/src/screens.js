@@ -113,6 +113,43 @@ export function createScreens(R) {
       return { x, y };
     };
     const avail = new Set(availableNodes(G).map((n) => n.id));
+    // market dressing so the map reads as a place, not a diagram: neighbour
+    // stall silhouettes with striped awnings, a drifting crowd, lantern strings
+    for (let i = 0; i < 6; i += 1) {
+      const sx = 70 + i * 178; const sy = 618;
+      ctx.fillStyle = 'rgba(10,12,28,0.72)';
+      ctx.fillRect(sx, sy, 128, 64);
+      for (let k = 0; k < 4; k += 1) {
+        ctx.fillStyle = k % 2 ? 'rgba(140,59,42,0.85)' : 'rgba(232,201,122,0.8)';
+        ctx.beginPath();
+        ctx.moveTo(sx + k * 32, sy); ctx.lineTo(sx + k * 32 + 32, sy);
+        ctx.lineTo(sx + k * 32 + 26, sy - 20); ctx.lineTo(sx + k * 32 + 6, sy - 20);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(255,190,90,0.55)';
+      ctx.fillRect(sx + 14, sy + 16, 100, 34);
+      ctx.fillStyle = 'rgba(60,30,10,0.9)';
+      for (let k = 0; k < 5; k += 1) ctx.fillRect(sx + 20 + k * 20, sy + 22 + (k % 2) * 12, 12, 8);
+    }
+    for (let i = 0; i < 22; i += 1) {
+      const cxp = 60 + ((i * 173) % 1020);
+      const cyp = 640 + ((i * 37) % 44);
+      const bob = ui.reduceFlicker ? 0 : Math.sin(now / 700 + i * 1.9) * 2;
+      ctx.fillStyle = 'rgba(6,8,18,0.85)';
+      ctx.beginPath(); ctx.arc(cxp, cyp + bob, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(cxp, cyp + 20 + bob, 11, 14, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(217,164,65,0.5)'; ctx.lineWidth = 1.6;
+    for (const [yBase, sag] of [[176, 26], [600, 20]]) {
+      ctx.beginPath(); ctx.moveTo(24, yBase);
+      ctx.quadraticCurveTo(560, yBase + sag * 2, 1096, yBase); ctx.stroke();
+      for (let i = 0; i < 14; i += 1) {
+        const t = i / 13;
+        const lx = 24 + t * 1072;
+        const ly = yBase + Math.sin(t * Math.PI) * sag + 12;
+        drawIcon('lantern', lx, ly, 26);
+      }
+    }
     // edges: travelled = solid green, reachable next = animated gold dashes
     // flowing toward the choice, future = faint
     for (const n of map.nodes) {
@@ -233,6 +270,8 @@ export function createScreens(R) {
     text(`Deck: ${run.deck.length}`, 1185, ty + 34, 14, C.muted, 'center');
     text(`Codex: ${G.codex.size}/${COUNTS.recipes}`, 1185, ty + 58, 14, C.muted, 'center');
     text(`Score: ${scoreRun(G)}`, 1185, ty + 82, 14, C.gold, 'center', FONT_UI, true);
+    drawIcon('chain', 1185, ty + 116, 40);
+    text(`Streak ${Math.min(5, run.streak || 0)}/5 lit`, 1185, ty + 146, 12.5, '#fde68a', 'center', FONT_UI, true);
     const legend = [['Battle', '#e8590c'], ['Market', '#2dd4bf'], ['Event', '#a78bfa'], ['Rest', '#7dd3fc'], ['Boss', '#e11d48']];
     legend.forEach(([label, col], i) => {
       const ly = 452 + i * 24;

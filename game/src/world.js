@@ -91,7 +91,7 @@ export function loopOf(watch) { return Math.floor((watch - 1) / 3); }
 export function scoreRun(G) {
   const run = G.run;
   if (!run) return 0;
-  let score = run.coins + run.stats.served * 10 + run.stats.bestDish + run.stats.battlesWon * 25;
+  let score = run.coins + run.stats.served * 10 + run.stats.bestDish + run.stats.battlesWon * 25 + (run.stats.bestStreak || 0) * 15;
   if (run.mode === 'endless') score += loopOf(run.watch) * 500 + Math.max(0, run.watch - 3) * 150;
   if (run.mode === 'challenge') score *= 2;
   return Math.round(score);
@@ -122,7 +122,8 @@ export function newRun(G, opts = {}) {
     currentNodeId: null,
     completed: new Set(),
     visitedOrder: [],
-    stats: { served: 0, cooked: 0, messes: 0, battlesWon: 0, guestsLost: 0, bestDish: 0 },
+    streak: 0,
+    stats: { served: 0, cooked: 0, messes: 0, battlesWon: 0, guestsLost: 0, bestDish: 0, bestStreak: 0 },
   };
   G.battle = null;
   G.market = null;
@@ -597,6 +598,16 @@ function playSpecial(G, handIndex, card) {
     for (const g of B.guests) if (!g.boss) g.patience = Math.min(g.maxPatience, g.patience + amt);
     drawCards(G, 1);
     fx(G, 'callout'); say(G, `Street Parade! +${amt} patience to every guest, draw 1.`);
+  } else if (def.kind === 'streak2') {
+    G.run.streak = Math.min(5, (G.run.streak || 0) + 2);
+    G.run.stats.bestStreak = Math.max(G.run.stats.bestStreak || 0, G.run.streak);
+    drawCards(G, 1);
+    fx(G, 'callout'); say(G, `Lantern Chain lit! Streak ${G.run.streak}/5, draw 1.`);
+  } else if (def.kind === 'opening') {
+    B.energy += 1;
+    for (const g of B.guests) if (!g.boss) g.patience = Math.min(g.maxPatience, g.patience + 1);
+    drawCards(G, 1);
+    fx(G, 'callout'); say(G, 'Grand Opening! +1 Heat, +1 patience to every guest, draw 1.');
   } else if (def.kind === 'tipjar') {
     changeCoins(G, 8);
     for (const g of B.guests) if (!g.boss) g.patience = Math.max(0, g.patience - 1);
@@ -658,6 +669,7 @@ function evaluatePot(G) {
   if (hasTool(G, 'bamboo-steamer') && B.cooksThisBattle === 0) taste += 3;
   if (hasTool(G, 'mooncake-tin') && tags.has('sweet')) taste += 4;
   if (hasTool(G, 'chili-oil-pot') && tags.has('spicy')) heat += 2;
+  if (hasTool(G, 'dragon-pepper-string') && tags.has('spicy')) taste += 2;
   return { recipe, taste, heat, tags, vegetarian };
 }
 
@@ -743,6 +755,11 @@ export function estimateServeCoins(G, dish, guest) {
   coins = Math.floor(coins * (B ? B.haggleMult : 1));
   if (hasTool(G, 'lucky-cat')) coins = Math.floor(coins * 1.25);
   if (match && hasTool(G, 'jade-chopsticks')) coins += 3;
+  if (match && hasTool(G, 'pearl-abacus')) coins += G.run.tools.length;
+  if (match && (G.run.streak || 0) > 0) {
+    const per = hasTool(G, 'grand-lantern-chain') ? 0.2 : 0.1;
+    coins = Math.floor(coins * (1 + per * Math.min(5, G.run.streak)));
+  }
   if (modeOf(G) === 'challenge') coins = Math.floor(coins * 1.5);
   if (modeOf(G) === 'endless') coins = Math.floor(coins * (1 + 0.1 * loopOf(G.run.watch)));
   return { coins, match };
@@ -771,6 +788,11 @@ export function serveGuest(G, guestIndex) {
   fx(G, 'coin');
 
   if (match) {
+    run.streak = Math.min(5, (run.streak || 0) + 1);
+    run.stats.bestStreak = Math.max(run.stats.bestStreak || 0, run.streak);
+    if (hasTool(G, 'ginger-tea-kettle')) {
+      for (const g of B.guests) if (g !== guest && !g.boss) g.patience = Math.min(g.maxPatience, g.patience + 1);
+    }
     if (!guest.boss) {
       changeRep(G, 1);
       run.stats.served += 1;
@@ -793,6 +815,7 @@ export function serveGuest(G, guestIndex) {
       if (B.servedCount < B.quota || rivalPending) B.guests.push(bossGuest(G));
     }
   } else {
+    run.streak = 0;
     guest.patience = Math.max(0, guest.patience - 2);
     say(G, `${guest.name} wanted ${guest.intentLabel || 'something else'}... +${coins} coins, patience -2.`);
     if (guest.patience <= 0) {
@@ -810,6 +833,7 @@ function stormOff(G, guestIndex) {
   B.lastStorm = { guestIndex, guestName: guest.name };
   B.guests.splice(guestIndex, 1);
   G.run.stats.guestsLost += 1;
+  G.run.streak = 0;
   const loss = angryLoss(G);
   changeRep(G, -loss);
   fx(G, 'angry');

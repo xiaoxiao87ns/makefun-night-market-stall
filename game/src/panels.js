@@ -65,9 +65,9 @@ export function createPanels(R) {
       ctx.fillStyle = 'rgba(0,0,0,0.4)';
       ctx.beginPath(); ctx.ellipse(x + cw / 2, yy + 188, 52, 9, 0, 0, Math.PI * 2); ctx.fill();
       const bobI = ui.reduceFlicker ? 0 : Math.sin(now / 640 + i * 1.6) * 3.5;
-      drawIcon(icon, x + cw / 2, yy + 128 + bobI, 122);
+      drawIcon(icon, x + cw / 2, yy + 128 + bobI, 152);
       wrapText(offer.label, x + cw / 2, yy + 218, cw - 40, 26, '#f2ead8', 23, true);
-      wrapText(offer.detail, x + cw / 2, yy + 262, cw - 42, 21, '#c3c9e4', 16, false);
+      wrapText(offer.detail, x + cw / 2, yy + 282, cw - 42, 21, '#c3c9e4', 16, false);
       // synergy / accounting chip: what this pick does for THIS deck
       let chipTxt = null;
       if (offer.kind === 'add' && INGREDIENTS[offer.defId]) {
@@ -281,11 +281,12 @@ export function createPanels(R) {
     // relic shelf: every collected relic as its own glyph
     if (run.tools.length) {
       text(`Relics ${run.tools.length}/${COUNTS.tools}`, 366, 596, 13, C.teal, 'left', FONT_UI, true, 'middle');
-      run.tools.slice(0, 14).forEach((tid, i) => {
+      run.tools.slice(0, 9).forEach((tid, i) => {
         const tool = TOOLS.find((x) => x.id === tid);
-        drawIcon(tool && tool.icon ? tool.icon : 'lantern', 478 + i * 38, 596, 32);
+        drawIcon(tool && tool.icon ? tool.icon : 'lantern', 472 + i * 40, 596, 38);
       });
-      text(`Deck ${run.deck.length} cards`, 1014, 596, 13, C.muted, 'right', FONT_UI, true, 'middle');
+      drawIcon('chain', 852, 596, 34);
+      text(`Best streak ${run.stats.bestStreak || 0}/5 · Deck ${run.deck.length}`, 874, 596, 13, '#fde68a', 'left', FONT_UI, true, 'middle');
     }
     drawButton('restart-run', `Play ${modeDef ? modeDef.name : 'CLASSIC'} Again`, 540, 620, 300, 48, { primary: true });
     text('Mode Menu', 690, 690, 15, C.teal, 'center', FONT_UI, true, 'middle');
@@ -316,6 +317,8 @@ export function createPanels(R) {
         'COOK (or Space): a pot containing a recipe\'s full ingredient',
         `set becomes that dish (${COUNTS.recipes} in the Codex). Score = Taste x Heat.`,
         `${COUNTS.cards} cards, ${COUNTS.tools} relics, ${COUNTS.guests} guests, ${COUNTS.events} events.`,
+        'Matched serves light the Lantern Streak: +10% coins per lit',
+        'lantern (max 5). A mismatch snuffs the whole chain.',
         'Modes: CLASSIC 3 acts · DAILY date seed · ENDLESS loops',
         'for score · CHALLENGE rush hour (score x2).',
         'No match? A Big Mess becomes Broth Base: +Taste on your',

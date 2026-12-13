@@ -1,6 +1,6 @@
 // Vector icon library: every card, relic, intent and UI glyph is drawn in code here
-// (no image files). One entry per icon name; data.js points each of the 62 cards and
-// 20 relics at its own glyph so nothing on screen reuses a misleading picture
+// (no image files). One entry per icon name; data.js points each of the 70 cards and
+// 24 relics at its own glyph so nothing on screen reuses a misleading picture
 // (the Iron Wok relic draws a wok, not a lantern). Icons are authored in a
 // 100x100 box centred on (x, y) and scaled by `s`.
 
@@ -880,6 +880,126 @@ export function drawIcon(ctx, icon, x, y, s) {
         for (const [dx, dy] of [[-10, -8], [12, -2], [0, 6]]) {
           ctx.beginPath(); ctx.ellipse(dx * u, dy * u, 5 * u, 2.5 * u, 0.6, 0, Math.PI * 2); ctx.fill();
         }
+      }
+      break;
+    }
+
+    case 'taro': {
+      ctx.fillStyle = '#8b6cc9';
+      ctx.beginPath(); ctx.ellipse(0, 8 * u, 26 * u, 30 * u, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#c4b5fd';
+      ctx.beginPath(); ctx.ellipse(0, 2 * u, 18 * u, 22 * u, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#7c5cbf';
+      for (const [dx, dy] of [[-8, -8], [6, 2], [-2, 14], [10, -14]]) { ctx.beginPath(); ctx.arc(dx * u, dy * u, 3 * u, 0, Math.PI * 2); ctx.fill(); }
+      ctx.strokeStyle = '#3da35d'; ctx.lineWidth = 5 * u; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, -20 * u); ctx.quadraticCurveTo(4 * u, -32 * u, 14 * u, -36 * u); ctx.stroke();
+      break;
+    }
+    case 'mango': {
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath(); ctx.ellipse(0, 6 * u, 28 * u, 32 * u, -0.35, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.ellipse(-8 * u, -2 * u, 16 * u, 22 * u, -0.35, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.ellipse(14 * u, 20 * u, 12 * u, 16 * u, -0.35, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#3da35d'; ctx.lineWidth = 5 * u; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(6 * u, -24 * u); ctx.quadraticCurveTo(14 * u, -34 * u, 24 * u, -34 * u); ctx.stroke();
+      break;
+    }
+    case 'coconut': {
+      ctx.fillStyle = '#6b4423';
+      ctx.beginPath(); ctx.arc(0, 4 * u, 32 * u, 0, Math.PI); ctx.fill();
+      ctx.fillStyle = '#fff7ed';
+      ctx.beginPath(); ctx.ellipse(0, 4 * u, 32 * u, 10 * u, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath(); ctx.ellipse(0, 4 * u, 22 * u, 6 * u, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 6 * u; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(8 * u, 0); ctx.lineTo(24 * u, -30 * u); ctx.stroke();
+      break;
+    }
+    case 'mint': {
+      ctx.strokeStyle = '#059669'; ctx.lineWidth = 4 * u; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, 34 * u); ctx.lineTo(0, -20 * u); ctx.stroke();
+      for (const [dx, dy, rot] of [[-16, -14, -0.8], [16, -14, 0.8], [-18, 6, -1], [18, 6, 1], [0, -26, 0]]) {
+        ctx.fillStyle = '#34d399';
+        ctx.beginPath(); ctx.ellipse(dx * u, dy * u, 16 * u, 8 * u, rot, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#047857'; ctx.lineWidth = 2 * u;
+        ctx.beginPath(); ctx.moveTo((dx - 12 * Math.cos(rot)) * u, (dy - 12 * Math.sin(rot)) * u);
+        ctx.lineTo((dx + 12 * Math.cos(rot)) * u, (dy + 12 * Math.sin(rot)) * u); ctx.stroke();
+      }
+      break;
+    }
+    case 'saltedegg': {
+      ctx.fillStyle = '#fff7ed';
+      ctx.beginPath(); ctx.ellipse(0, 6 * u, 34 * u, 26 * u, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath(); ctx.arc(0, 4 * u, 18 * u, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fdba74';
+      for (const [dx, dy] of [[-8, -4], [6, 8], [10, -8]]) { ctx.beginPath(); ctx.arc(dx * u, dy * u, 4 * u, 0, Math.PI * 2); ctx.fill(); }
+      ctx.strokeStyle = '#d6a856'; ctx.lineWidth = 3 * u;
+      ctx.beginPath(); ctx.ellipse(0, 6 * u, 34 * u, 26 * u, 0, 0, Math.PI * 2); ctx.stroke();
+      break;
+    }
+    case 'driedshrimp': {
+      for (const [dx, dy, rot] of [[-14, -8, -0.5], [14, -12, 0.4], [0, 14, 0]]) {
+        ctx.save(); ctx.translate(dx * u, dy * u); ctx.rotate(rot);
+        ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 9 * u; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(0, 0, 16 * u, Math.PI * 0.15, Math.PI * 1.25); ctx.stroke();
+        ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 3 * u;
+        for (let i = 0; i < 3; i += 1) { ctx.beginPath(); ctx.moveTo((-10 + i * 9) * u, -12 * u); ctx.lineTo((-6 + i * 9) * u, 2 * u); ctx.stroke(); }
+        ctx.restore();
+      }
+      break;
+    }
+    case 'chain': {
+      ctx.strokeStyle = '#a16207'; ctx.lineWidth = 3 * u;
+      ctx.beginPath(); ctx.moveTo(-36 * u, -26 * u); ctx.quadraticCurveTo(0, -8 * u, 36 * u, -26 * u); ctx.stroke();
+      for (const [dx, dy, col] of [[-26, -6, '#ef4444'], [0, 2, '#f59e0b'], [26, -6, '#ef4444']]) {
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.ellipse(dx * u, dy * u, 13 * u, 17 * u, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath(); ctx.ellipse(dx * u, dy * u, 6 * u, 10 * u, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#a16207'; ctx.lineWidth = 2.5 * u;
+        ctx.beginPath(); ctx.moveTo(dx * u, (dy + 17) * u); ctx.lineTo(dx * u, (dy + 28) * u); ctx.stroke();
+      }
+      break;
+    }
+    case 'kettle': {
+      ctx.fillStyle = '#0f766e';
+      ctx.beginPath(); ctx.ellipse(0, 12 * u, 30 * u, 24 * u, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#14b8a6';
+      ctx.beginPath(); ctx.ellipse(-8 * u, 4 * u, 16 * u, 14 * u, -0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 8 * u; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(24 * u, 2 * u); ctx.quadraticCurveTo(40 * u, -8 * u, 38 * u, -20 * u); ctx.stroke();
+      ctx.strokeStyle = '#134e4a'; ctx.lineWidth = 5 * u;
+      ctx.beginPath(); ctx.arc(0, -12 * u, 18 * u, Math.PI, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath(); ctx.arc(0, -14 * u, 6 * u, 0, Math.PI * 2); ctx.fill();
+      break;
+    }
+    case 'abacus': {
+      ctx.strokeStyle = '#92400e'; ctx.lineWidth = 5 * u;
+      rr(ctx, -34 * u, -26 * u, 68 * u, 52 * u, 6 * u); ctx.stroke();
+      for (let r = 0; r < 3; r += 1) {
+        const y = (-13 + r * 13) * u;
+        ctx.strokeStyle = '#d6a856'; ctx.lineWidth = 2.5 * u;
+        ctx.beginPath(); ctx.moveTo(-32 * u, y); ctx.lineTo(32 * u, y); ctx.stroke();
+        for (let i = 0; i < 4; i += 1) {
+          ctx.fillStyle = i === r ? '#f472b6' : '#fef3c7';
+          ctx.beginPath(); ctx.ellipse((-22 + i * 15 + r * 3) * u, y, 6 * u, 5 * u, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      break;
+    }
+    case 'pepperstring': {
+      ctx.strokeStyle = '#a16207'; ctx.lineWidth = 3 * u;
+      ctx.beginPath(); ctx.moveTo(0, -38 * u); ctx.lineTo(0, 34 * u); ctx.stroke();
+      for (let i = 0; i < 4; i += 1) {
+        const y = -24 + i * 17; const sd = i % 2 ? 1 : -1;
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath(); ctx.ellipse(sd * 13 * u, y * u, 9 * u, 15 * u, sd * 0.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#3da35d';
+        ctx.beginPath(); ctx.ellipse(sd * 6 * u, (y - 12) * u, 6 * u, 3.5 * u, sd * 0.6, 0, Math.PI * 2); ctx.fill();
       }
       break;
     }
