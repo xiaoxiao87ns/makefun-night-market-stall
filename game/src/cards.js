@@ -74,7 +74,7 @@ export function createCards(R) {
     text(String(view.cost), x + 16, y + 16, 15, '#fff', 'center', FONT_UI, true, 'middle');
     if (view.upgraded) drawIcon('upgrade', x + w - 15, y + 15, 24);
     // art window: tinted by the ingredient's own colour, icon on a lit pedestal
-    const artY = y + 32; const artH = h * 0.36;
+    const artY = y + 30; const artH = h * 0.45;
     ctx.fillStyle = view.special ? '#453016' : '#efe3c8';
     rr(ctx, x + 8, artY, w - 16, artH, 8); ctx.fill();
     const glow = ctx.createRadialGradient(x + w / 2, artY + artH / 2, 4, x + w / 2, artY + artH / 2, w * 0.52);
@@ -93,14 +93,14 @@ export function createCards(R) {
     ctx.restore();
     ctx.fillStyle = 'rgba(90,60,20,0.28)';
     ctx.beginPath(); ctx.ellipse(x + w / 2, artY + artH - 7, w * 0.3, 6, 0, 0, Math.PI * 2); ctx.fill();
-    drawIcon(view.icon, x + w / 2, artY + artH / 2, Math.min(w - 30, h * 0.37));
+    drawIcon(view.icon, x + w / 2, artY + artH / 2, Math.min(w - 14, h * 0.46));
     // name
     let nameSize = Math.min(19, w / 7.6);
     ctx.font = `700 ${nameSize}px ${FONT_UI}`;
     while (ctx.measureText(view.name).width > w - 14 && nameSize > 11) {
       nameSize -= 1; ctx.font = `700 ${nameSize}px ${FONT_UI}`;
     }
-    text(view.name, x + w / 2, y + 38 + h * 0.36, nameSize, view.special ? '#ffd9a0' : '#3a2a14', 'center', FONT_UI, true);
+    text(view.name, x + w / 2, y + 38 + h * 0.45, nameSize, view.special ? '#ffd9a0' : '#3a2a14', 'center', FONT_UI, true);
     // taste/heat tags
     if (!view.special) {
       const ty = y + h - 34;

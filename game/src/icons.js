@@ -16,7 +16,37 @@ function rr(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+// Painted card-icon atlas (Track B, same family as cast.webp): 6x4 cells of
+// 192px, chroma-keyed from a magenta sheet. Mapped icons draw painted art;
+// everything else keeps its procedural glyph as fallback / for tiny UI use.
+const CARD_ATLAS = { img: null, ready: false };
+if (typeof Image !== 'undefined') {
+  const img = new Image();
+  img.onload = () => { CARD_ATLAS.ready = true; };
+  img.src = new URL('../assets/cards.webp', import.meta.url).href;
+  CARD_ATLAS.img = img;
+}
+const PAINTED = {
+  firework: 0, ticket: 1, noodles: 2, egg: 3, mango: 4, scallion: 5,
+  crab: 6, chili: 7, shrimp: 8, pork: 9, beef: 9, bacon: 9, tofu: 10,
+  tomato: 11, mushroom: 12, corn: 13, rice: 14, chicken: 15, duck: 15,
+  fish: 16, honey: 17, lantern: 18, drum: 19, spoon: 20, flame: 21,
+  coin: 22, bun: 23, ricecake: 23,
+};
+
 export function drawIcon(ctx, icon, x, y, s) {
+  if (CARD_ATLAS.ready && PAINTED[icon] !== undefined && s >= 30) {
+    const idx = PAINTED[icon];
+    const d = s * 1.18;
+    ctx.save();
+    ctx.shadowColor = 'rgba(60,30,5,0.35)';
+    ctx.shadowBlur = Math.max(2, s * 0.06);
+    ctx.shadowOffsetY = Math.max(1, s * 0.04);
+    ctx.drawImage(CARD_ATLAS.img, (idx % 6) * 192, Math.floor(idx / 6) * 192, 192, 192,
+      x - d / 2, y - d / 2, d, d);
+    ctx.restore();
+    return;
+  }
   ctx.save();
   ctx.translate(x, y);
   const u = s / 100;

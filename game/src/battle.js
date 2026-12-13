@@ -51,7 +51,9 @@ export function createBattle(R) {
       ctx.strokeStyle = 'rgba(60,26,16,0.4)'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.ellipse(212 + i * 37, 154, 18.5, 9, 0, 0.15, Math.PI - 0.15); ctx.stroke();
     }
-    // ---- top mechanism banner: title + the one-sentence rule (boss rule takes the slot)
+    // ---- top strip only carries the boss rule; normal battles breathe —
+    // the combo banner + forecast equation already state the mechanism.
+    if (B.isBoss) {
     ctx.fillStyle = 'rgba(58,36,16,0.94)';
     rr(ctx, 14, 62, 1252, 38, 12); ctx.fill();
     ctx.strokeStyle = C.lantern; ctx.lineWidth = 2;
@@ -62,8 +64,7 @@ export function createBattle(R) {
       if (B.bossKind === 'critic') extra = `  |  Turns left: ${B.turnsLeft}  |  Counted: ${B.servedCount}/${B.quota}`;
       if (B.bossKind === 'rival') extra = `  |  Signature beaten: ${B.rivalBeaten ? 'YES' : 'not yet'}  |  Served: ${B.servedCount}/${B.quota}`;
       text(bossRuleText(B) + extra, 806, 81, 14.5, '#fecdd3', 'center', FONT_UI, true, 'middle');
-    } else {
-      text('COOK TO ORDER — match each craving before patience runs out', 640, 81, 21, '#fff7ed', 'center', FONT_UI, true, 'middle');
+    }
     }
     // dish state shared by guest payouts + forecast panel (cooked dish or live pot preview)
     const preview = !B.cookedDish && B.pot.length ? dishPreview(G) : null;
@@ -75,7 +76,7 @@ export function createBattle(R) {
     if (B.cookedDish && matchIdx >= 0 && !B.cookedDish.isMess) {
       const pulse = ui.reduceFlicker ? 1 : 1 + 0.03 * Math.sin(now / 200);
       ctx.save();
-      ctx.translate(FIELD.width / 2, 124);
+      ctx.translate(FIELD.width / 2, 96);
       ctx.scale(pulse, pulse);
       ctx.fillStyle = 'rgba(120,53,15,0.96)';
       rr(ctx, -430, -25, 860, 50, 25); ctx.fill();
@@ -94,45 +95,34 @@ export function createBattle(R) {
       ctx.restore();
     } else if (B.cookedDish) {
       ctx.fillStyle = 'rgba(60,12,28,0.92)';
-      rr(ctx, 290, 104, 700, 40, 20); ctx.fill();
-      ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2.5; rr(ctx, 290, 104, 700, 40, 20); ctx.stroke();
+      rr(ctx, 290, 76, 700, 40, 20); ctx.fill();
+      ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2.5; rr(ctx, 290, 76, 700, 40, 20); ctx.stroke();
       text(B.cookedDish.isMess
         ? `BIG MESS ${B.cookedDish.score} PTS — serve it, leftovers become Broth Base`
-        : 'No guest wants this dish — serve anyway or End Turn', FIELD.width / 2, 124, 16, '#fecdd3', 'center', FONT_UI, true, 'middle');
+        : 'No guest wants this dish — serve anyway or End Turn', FIELD.width / 2, 96, 16, '#fecdd3', 'center', FONT_UI, true, 'middle');
     } else if (preview && matchIdx >= 0) {
       ctx.fillStyle = 'rgba(20,60,40,0.94)';
-      rr(ctx, 300, 104, 680, 40, 20); ctx.fill();
+      rr(ctx, 300, 76, 680, 40, 20); ctx.fill();
       ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2.5;
-      rr(ctx, 300, 104, 680, 40, 20); ctx.stroke();
-      text(`COOK IT! ${preview.score} PTS matches ${B.guests[matchIdx].name} — press COOK!`, FIELD.width / 2, 124, 17, '#bbf7d0', 'center', FONT_UI, true, 'middle');
+      rr(ctx, 300, 76, 680, 40, 20); ctx.stroke();
+      text(`COOK IT! ${preview.score} PTS matches ${B.guests[matchIdx].name} — press COOK!`, FIELD.width / 2, 96, 17, '#bbf7d0', 'center', FONT_UI, true, 'middle');
     }
     // ---- player panel (left, small): chef, rep, heat, quota, relics
     ctx.fillStyle = 'rgba(12,16,34,0.86)';
-    rr(ctx, 14, 150, 186, 264, 14); ctx.fill();
+    rr(ctx, 14, 130, 186, 284, 14); ctx.fill();
     ctx.strokeStyle = C.panelEdge; ctx.lineWidth = 2;
-    rr(ctx, 14, 150, 186, 264, 14); ctx.stroke();
-    drawPlayerChef(107, 146, now, ui.reduceFlicker, !!B.cookedDish, 0.68);
+    rr(ctx, 14, 130, 186, 284, 14); ctx.stroke();
+    drawPlayerChef(107, 122, now, ui.reduceFlicker, !!B.cookedDish, 0.78);
     // heat orbs
     const orbN = Math.max(B.maxEnergy, Math.min(6, B.energy));
     for (let i = 0; i < orbN; i += 1) {
-      const ex = 107 - (orbN - 1) * 17 + i * 34; const ey = 312;
+      const ex = 107 - (orbN - 1) * 17 + i * 34; const ey = 352;
       ctx.fillStyle = i < B.energy ? '#ff8a3c' : '#3a3f52';
       ctx.beginPath(); ctx.arc(ex, ey, 14, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = i < B.energy ? '#ffd9a0' : '#55608c'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(ex, ey, 14, 0, Math.PI * 2); ctx.stroke();
       text('H', ex, ey, 14, i < B.energy ? '#7c2d12' : '#8a90a8', 'center', FONT_UI, true, 'middle');
     }
-    text(`HEAT ${B.energy}/${B.maxEnergy} · SERVED ${B.servedCount}/${B.quota}`, 107, 338, 15.5, '#ffb347', 'center', FONT_UI, true, 'middle');
-    // relic icons in a row (each relic has its own glyph now)
-    run.tools.slice(0, 5).forEach((tid, ri) => {
-      const tool = TOOLS.find((x) => x.id === tid);
-      const rx = 107 - (Math.min(5, run.tools.length) - 1) * 18 + ri * 36;
-      ctx.fillStyle = 'rgba(35,42,71,0.9)';
-      ctx.beginPath(); ctx.arc(rx, 372, 16, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(45,212,191,0.55)'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.arc(rx, 372, 16, 0, Math.PI * 2); ctx.stroke();
-      drawIcon(tool && tool.icon ? tool.icon : 'lantern', rx, 372, 28);
-    });
     // ---- Lantern Streak: the combo as a physical chain of five lanterns.
     // Matched serves light one (+10% matched coins each, +20% with the Grand
     // Lantern Chain relic); a mismatch or a storm-off snuffs the whole chain.
@@ -140,10 +130,10 @@ export function createBattle(R) {
       const streak = Math.min(5, run.streak || 0);
       const per = run.tools.includes('grand-lantern-chain') ? 20 : 10;
       ctx.fillStyle = streak ? 'rgba(69,26,3,0.92)' : 'rgba(12,16,34,0.86)';
-      rr(ctx, 14, 424, 186, 116, 14); ctx.fill();
+      rr(ctx, 14, 428, 186, 108, 14); ctx.fill();
       ctx.strokeStyle = streak ? '#facc15' : C.panelEdge; ctx.lineWidth = streak ? 2.5 : 2;
-      rr(ctx, 14, 424, 186, 116, 14); ctx.stroke();
-      text('LANTERN STREAK', 107, 446, 16.5, streak ? '#fde68a' : C.muted, 'center', FONT_UI, true, 'middle');
+      rr(ctx, 14, 428, 186, 108, 14); ctx.stroke();
+      text('LANTERN STREAK', 107, 448, 16.5, streak ? '#fde68a' : C.muted, 'center', FONT_UI, true, 'middle');
       ctx.strokeStyle = 'rgba(217,164,65,0.7)'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(30, 462); ctx.quadraticCurveTo(107, 474, 184, 462); ctx.stroke();
       for (let i = 0; i < 5; i += 1) {
@@ -171,8 +161,8 @@ export function createBattle(R) {
     }
     // ---- guests: 2-3 big figures mid-right, accounting pinned to each guest
     const gw = B.isBoss ? 440 : 330;
-    const gh = 264;
-    const gy = 150;
+    const gh = 284;
+    const gy = 130;
     const totalW = gw * B.guests.length + (B.guests.length - 1) * 14;
     let gx = B.isBoss ? 723 - gw / 2 : 214;
     B.guests.forEach((g, i) => {
@@ -269,16 +259,12 @@ export function createBattle(R) {
           hint = `Closest: ${best.r.name} — still needs ${best.missing.map((id) => INGREDIENTS[id].name).join(' + ')}`;
         }
       }
-      // explicit ledger row: demand - done = still needed, streak bonus, payout
-      const streakN = Math.min(5, run.streak || 0);
-      const streakPct = streakN * (run.tools.includes('grand-lantern-chain') ? 20 : 10);
-      const ledger = bestServe
-        ? `SERVED ${B.servedCount}/${B.quota} · STREAK ${streakN}/5 +${streakPct}% · PAYS ~${bestServe.est.coins}${bestServe.est.match && !bestServe.g.boss ? ' · +1 REP' : ''}`
-        : null;
-      text(hint || ledger || (B.cookedDish
-        ? (dishNow.isMess ? 'Click a guest to serve the mess (leftovers become Broth Base).' : 'Click the highlighted guest to serve this dish!')
-        : (preview.isRecipe ? 'Press COOK (Space) when the wok looks right.' : 'No recipe yet — COOK makes a Big Mess (+Broth Base).')),
-      px + pw2 / 2, py + 112, 16, hint || ledger ? '#fde68a' : C.muted, 'center', FONT_UI, !!(hint || ledger), 'middle');
+      // one quiet guidance line only when it adds information; the matched
+      // state already speaks through banner + payout + serve arrow.
+      const guide = hint || (B.cookedDish
+        ? (dishNow.isMess ? 'Click a guest to serve the mess (leftovers become Broth Base).' : '')
+        : (preview && preview.isRecipe ? 'Press COOK (Space) when the wok looks right.' : 'No recipe yet — COOK makes a Big Mess (+Broth Base).'));
+      if (guide) text(guide, px + pw2 / 2, py + 112, 16, hint ? '#fde68a' : C.muted, 'center', FONT_UI, !!hint, 'middle');
     } else {
       text('The wok is empty', px + pw2 / 2, py + 10, 24, '#f2ead8', 'center', FONT, true);
       text('Taste x Heat = PTS', px + pw2 / 2, py + 44, 21, '#fde68a', 'center', FONT_UI, true);
@@ -343,11 +329,11 @@ export function createBattle(R) {
     // ---- hand: 4-6+ readable cards, fanned, width adapts so big hands never overflow
     const n = B.hand.length;
     const gap = 10;
-    const cw = n ? Math.min(138, Math.floor((880 - (n - 1) * gap) / n)) : 138;
-    const chh = 176;
+    const cw = n ? Math.min(152, Math.floor((920 - (n - 1) * gap) / n)) : 152;
+    const chh = 190;
     const total = n * cw + Math.max(0, n - 1) * gap;
     let hx = (FIELD.width - total) / 2;
-    const hy = 580;
+    const hy = 566;
     const potIds2 = B.pot.map((c) => c.defId);
     B.hand.forEach((card, i) => {
       const v = cardView(card);
