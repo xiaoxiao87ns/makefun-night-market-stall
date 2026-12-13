@@ -6,7 +6,9 @@
 
 Entered in the make.fun bounty [Make the best roguelike deckbuilder game](https://make.fun/bounty/best-roguelike-deckbuilder-game-20261212-1600) by [@xiaoxiao87ns](https://make.fun).
 
-You run a night-market food stall across three watches (acts). Build a deck of ingredient cards, work a five-slot wok, and serve a queue of guests who each want something specific — spicy, vegetarian, noodles, seafood, hearty, sweet, or one exact craving — before their patience runs out.
+**23-card starting deck · 18 recipes · 9 Stall Tools · 3 watches (acts) · 5-slot wok · 3 Heat per turn.**
+
+You run a night-market food stall across three watches (acts). Build a deck of ingredient cards, work a five-slot wok, and serve a queue of guests who each want something specific — spicy, vegetarian, noodles, seafood, hearty, sweet, or one exact craving — before their patience runs out. The battle screen is built to be read at a glance: every guest carries a **WANTS** tag and a thick patience bar, the wok shows a **live Taste × Heat = points** readout over the pot, a matched dish raises a **PERFECT MATCH** banner with its coin estimate, and deck/discard piles, Heat orbs and the Watch 1–3 progress sit in the corners.
 
 ## How to play
 
