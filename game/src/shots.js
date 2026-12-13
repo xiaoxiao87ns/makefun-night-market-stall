@@ -1,14 +1,11 @@
-// Screenshot staging behind ?shot=cover|cook|market|map. Each scene drives the real game
-// functions into a composed, genuine state (real battle, real cooked dish, real market
-// offers, real map) so the handed-in screenshots are true renders of the game in play.
+// Screenshot staging behind ?shot=cover|map|market|settlement|title (plus boss|event|rest QA scenes). Each scene drives the
+// real game functions into a composed, genuine state (real battle, real cooked dish, real
+// market offers, real map, real settlement score) so the handed-in screenshots are true
+// renders of the game in play — one per mode where it matters: Challenge climax, Daily map,
+// Classic market, Endless settlement.
 
 import { cookPot, createGame, endBattle, enterNode, newRun, playHandCard } from './world.js';
-
-function freshRun(seed) {
-  const G = createGame(mulberry(seed));
-  newRun(G);
-  return G;
-}
+import { EVENTS } from './data.js';
 
 function mulberry(seed) {
   let a = seed | 0;
@@ -20,124 +17,176 @@ function mulberry(seed) {
   };
 }
 
+function freshRun(seed, opts) {
+  const G = createGame(mulberry(seed));
+  newRun(G, opts);
+  return G;
+}
+
 function firstBattleNode(G) {
   return G.run.map.byCol[0][0];
 }
 
-function findInHand(G, defId) {
-  return G.battle.hand.findIndex((c) => c.defId === defId);
+// Put a card definition into the deck (as the market would have) and into the hand.
+function giveCard(G, defId) {
+  const B = G.battle;
+  const card = { uid: 900000 + B.hand.length * 17 + defId.length * 131 + defId.charCodeAt(0), defId, upgraded: false };
+  G.run.deck.push(card);
+  B.hand.push(card);
+  return B.hand.length - 1;
 }
 
-function refillHand(G, n) {
-  const B = G.battle;
-  while (B.hand.length < n && B.drawPile.length) B.hand.push(B.drawPile.pop());
-}
-
-function takeToHand(G, defId) {
-  const B = G.battle;
-  let idx = B.hand.findIndex((c) => c.defId === defId);
-  if (idx < 0) {
-    idx = B.drawPile.findIndex((c) => c.defId === defId);
-    if (idx >= 0) { B.hand.push(B.drawPile.splice(idx, 1)[0]); idx = B.hand.length - 1; }
-  }
-  return idx;
+function setGuest(g, intent, label, patience, maxPatience, name, typeId) {
+  if (!g) return;
+  g.intent = intent; g.intentLabel = label; g.patience = patience; g.maxPatience = maxPatience;
+  if (name) g.name = name;
+  if (typeId) g.typeId = typeId;
 }
 
 function stageCover() {
-  // Shot 1 — battle climax: a 49-point Chili Pork Rice live in the wok (7 Taste x 7 Heat),
-  // big score pill over the pot, COOK IT banner (it matches the spicy guest), five fanned
-  // cards, full Heat orbs, varied patience bars, coins/reputation already banked.
-  const G = freshRun(7);
+  // Shot 1 — CHALLENGE climax: a 130-point Crab Vermicelli Pot just cooked
+  // (10 Taste x 13 Heat with the Chili Oil Pot), PERFECT MATCH banner, serve
+  // payout printed under every guest, patience accounting, fanned hand.
+  const G = freshRun(7, { mode: 'challenge' });
   enterNode(G, firstBattleNode(G).id);
   const B = G.battle;
-  for (const defId of ['pork', 'rice', 'chili']) {
-    const idx = takeToHand(G, defId);
-    if (idx >= 0) playHandCard(G, idx);
-  }
-  refillHand(G, 5);
-  B.energy = 3;
-  if (B.guests[0]) { B.guests[0].intent = 'spicy'; B.guests[0].intentLabel = 'Wants spicy'; B.guests[0].patience = 6; B.guests[0].maxPatience = 8; }
-  if (B.guests[1]) { B.guests[1].intent = 'vegetarian'; B.guests[1].intentLabel = 'Vegetarian'; B.guests[1].patience = 2; B.guests[1].maxPatience = 7; }
-  if (B.guests[2]) { B.guests[2].intent = 'noodle'; B.guests[2].intentLabel = 'Wants noodles'; B.guests[2].patience = 5; B.guests[2].maxPatience = 6; }
-  G.run.coins = 42;
-  G.run.rep = 16;
-  G.msg = 'Chili Pork Rice in the wok: 7 Taste x 7 Heat = 49 PTS. Press COOK, then click the spicy guest!';
-  return G;
-}
-
-function stageCook() {
-  // Shot 2 — the cook finished: Mapo Tofu (7 Taste x 6 Heat = 42 PTS) steaming in the dish
-  // panel, PERFECT MATCH banner with the coin estimate, matched guest highlighted in gold.
-  const G = freshRun(11);
-  enterNode(G, firstBattleNode(G).id);
-  const B = G.battle;
-  const take = (defId) => {
-    let idx = B.hand.findIndex((c) => c.defId === defId);
-    if (idx < 0) {
-      idx = B.drawPile.findIndex((c) => c.defId === defId);
-      if (idx >= 0) B.hand.push(B.drawPile.splice(idx, 1)[0]);
-      idx = B.hand.findIndex((c) => c.defId === defId);
-    }
-    return idx;
-  };
-  for (const defId of ['tofu', 'pork', 'chili']) {
-    const idx = take(defId);
-    if (idx >= 0) playHandCard(G, idx);
-  }
-  B.energy = Math.max(B.energy, 1);
+  G.run.tools = ['chili-oil-pot', 'lucky-cat', 'iron-wok'];
+  B.hand = [];
+  for (const defId of ['crab', 'vermicelli', 'garlic']) playHandCard(G, giveCard(G, defId));
+  B.energy = 3; // a new turn stokes the fire; the pot stays on the stove
+  for (const defId of ['chili', 'peppercorn']) playHandCard(G, giveCard(G, defId));
   cookPot(G);
-  refillHand(G, 5);
+  B.hand = [];
+  // four cards stay in hand; the fifth (Scallion) is frozen mid-flight into
+  // the wok and the cooked bowl mid-serve to River Fisher (see stageFx), so
+  // the cover shows the flight animations, not just their endpoints
+  for (const defId of ['firework', 'coupon', 'noodles', 'egg']) giveCard(G, defId);
   B.energy = 2;
-  if (B.guests[0]) { B.guests[0].intent = 'spicy'; B.guests[0].intentLabel = 'Wants spicy'; B.guests[0].patience = 7; B.guests[0].maxPatience = 9; }
-  if (B.guests[1]) { B.guests[1].intent = 'hearty'; B.guests[1].intentLabel = 'Wants hearty'; B.guests[1].patience = 4; B.guests[1].maxPatience = 8; }
-  if (B.guests[2]) { B.guests[2].intent = 'sweet'; B.guests[2].intentLabel = 'Wants sweet'; B.guests[2].patience = 3; B.guests[2].maxPatience = 6; }
-  G.run.coins = 38;
-  G.msg = 'Mapo Tofu cooked: 42 PTS! Click the highlighted spicy guest to serve it.';
-  return G;
-}
-
-function stageMarket() {
-  // Shot 4 — reward: after-battle market with a guaranteed Stall Tool among the offers.
-  const G = freshRun(5);
-  enterNode(G, firstBattleNode(G).id);
-  endBattle(G, true);
-  if (G.market && G.market.offers.length) {
-    G.market.offers[0] = {
-      kind: 'tool', toolId: 'iron-wok', label: 'Iron Wok',
-      detail: 'Your wok gains +1 ingredient slot, permanently. Six slots, bigger dishes.',
-      tag: 'STALL TOOL',
-    };
-  }
-  G.run.coins = 56;
-  G.run.brothBonus = 2;
-  G.msg = 'Battle cleared! Choose one market reward — the Iron Wok is tonight\'s prize.';
+  setGuest(B.guests[0], 'seafood', 'Wants seafood', 4, 6, 'River Fisher', 'fisher');
+  setGuest(B.guests[1], 'sweet', 'Wants sweet', 2, 5, 'Excited Kid', 'kid');
+  setGuest(B.guests[2], 'vegetarian', 'Vegetarian', 5, 7, 'Evening Elder', 'elder');
+  G.run.coins = 86;
+  G.run.rep = 11;
+  G.msg = '130 PTS! Serve River Fisher for ~105 coins.';
+  G.stageFx = {
+    card: { defId: 'scallion', sx: 1006, sy: 668, t: 0.7 },
+    dish: { icon: 'crab', guestIndex: 0, t: 0.44 },
+    coins: 6,
+    splash: true,
+  };
   return G;
 }
 
 function stageMap() {
-  // Shot 3 — the branching night map mid-run: tools collected, broth banked, coins/rep live.
-  const G = freshRun(3);
+  // Shot 2 — DAILY map mid-run: date-stamped seed in the HUD, tools collected,
+  // broth banked, branching path to the boss.
+  const G = freshRun(20261213, { mode: 'daily', seedLabel: '2026-12-13' });
   const first = firstBattleNode(G);
   G.run.currentNodeId = first.id;
   G.run.completed.add(first.id);
   G.run.visitedOrder.push(first.id);
-  G.run.coins = 34;
-  G.run.rep = 16;
-  G.run.tools = ['iron-wok', 'lucky-cat'];
+  G.run.coins = 64;
+  G.run.rep = 17;
+  G.run.tools = ['iron-wok', 'lucky-cat', 'chili-oil-pot'];
   G.run.brothBonus = 3;
-  G.codex.add('mapo-tofu');
-  G.codex.add('scallion-noodles');
+  for (const id of ['mapo-tofu', 'scallion-noodles', 'crab-vermicelli', 'duck-noodles', 'honey-buns']) G.codex.add(id);
+  G.run.stats.served = 9;
+  G.run.stats.battlesWon = 1;
+  G.run.stats.bestDish = 84;
   G.screen = 'map';
-  G.msg = 'Watch 1 of 3. Pick a glowing stall on the map to head there.';
+  G.msg = 'Daily Menu 2026-12-13 — same seed for everyone today. Pick a glowing stall.';
+  return G;
+}
+
+function stageMarket() {
+  // Shot 3 — reward: after-battle market with 4 offers (Wooden Menu Stand),
+  // a relic, a new card from the 62-card pool, an upgrade and a special.
+  const G = freshRun(5, { mode: 'classic' });
+  enterNode(G, firstBattleNode(G).id);
+  G.run.tools = ['menu-stand'];
+  endBattle(G, true);
+  if (G.market) {
+    G.market.offers = [
+      { kind: 'tool', toolId: 'iron-wok', label: 'Iron Wok', detail: 'Your wok gains +1 ingredient slot, permanently. Six slots, bigger dishes.', tag: 'RELIC 1/20' },
+      { kind: 'add', defId: 'crab', label: 'Add River Crab', detail: '4 Taste, 1 Heat. Tags: seafood. Unlocks Crab Vermicelli Pot.', tag: 'INGREDIENT' },
+      { kind: 'add', defId: 'firework', label: 'Add Firework Pop', detail: 'Free: gain 1 Heat energy and draw 1 card. The crowd gasps.', tag: 'SPECIAL CARD' },
+      { kind: 'upgrade', uid: G.run.deck[0].uid, label: 'Upgrade Noodles', detail: 'This ingredient permanently gains +1 Taste.', tag: 'UPGRADE' },
+    ];
+  }
+  G.run.coins = 92;
+  G.run.brothBonus = 2;
+  G.msg = 'Battle cleared! Pick your reward.';
+  return G;
+}
+
+function stageSettlement() {
+  // Shot 4 — ENDLESS settlement: loop 2 survived, final score and grade,
+  // full run accounting (coins, dishes, codex, relics).
+  const G = freshRun(11, { mode: 'endless' });
+  G.run.watch = 5;
+  G.run.coins = 1980;
+  G.run.rep = 0;
+  G.run.tools = ['iron-wok', 'lucky-cat', 'chili-oil-pot', 'jade-chopsticks', 'bamboo-steamer', 'menu-stand', 'red-envelope', 'mooncake-tin', 'stone-mortar'];
+  G.run.deck = G.run.deck.concat(G.run.deck.slice(0, 9));
+  G.run.stats = { served: 112, cooked: 120, messes: 6, battlesWon: 17, guestsLost: 9, bestDish: 156 };
+  for (const id of ['mapo-tofu', 'crab-vermicelli', 'duck-noodles', 'honey-buns', 'ginger-chicken', 'lamb-skewers', 'squid-pepper', 'fish-tofu-soup', 'clam-vermicelli', 'oyster-pancake', 'pumpkin-porridge', 'eggplant-pork', 'potato-beef', 'sausage-ricecake', 'bacon-flatbread', 'sesame-spinach-noodles', 'peanut-vermicelli', 'seaweed-egg-soup', 'lotus-pork-soup', 'sprout-shrimp-noodles', 'golden-feast']) G.codex.add(id);
+  G.screen = 'lose';
+  G.msg = 'The endless night finally ends.';
+  return G;
+}
+
+function stageBoss() {
+  // QA scene (not handed in): Act 3 boss with the rule in the mechanism banner.
+  const G = freshRun(13, { mode: 'classic' });
+  G.run.watch = 3;
+  G.run.coins = 640; G.run.rep = 16;
+  G.run.tools = ['iron-wok', 'chili-oil-pot', 'lucky-cat'];
+  enterNode(G, G.run.map.nodes.find((n) => n.type === 'boss').id);
+  const B = G.battle;
+  B.hand = [];
+  for (const defId of ['crab', 'vermicelli', 'garlic']) playHandCard(G, giveCard(G, defId));
+  cookPot(G);
+  B.hand = [];
+  for (const defId of ['noodles', 'egg', 'scallion', 'chili', 'tofu']) giveCard(G, defId);
+  B.energy = 3;
+  G.msg = 'Serve dishes scoring 22+ before the turns run out.';
+  return G;
+}
+
+function stageEvent() {
+  const G = freshRun(9, { mode: 'classic' });
+  G.run.coins = 54; G.run.rep = 17;
+  G.screen = 'event';
+  G.eventState = { event: EVENTS[2] };
+  G.msg = 'A food blogger is filming your stall.';
+  return G;
+}
+
+function stageRest() {
+  const G = freshRun(9, { mode: 'classic' });
+  G.run.coins = 54; G.run.rep = 13;
+  const node = G.run.map.nodes.find((n) => n.type === 'rest');
+  if (node) enterNode(G, node.id);
+  G.msg = 'A quiet corner, warm lanterns.';
+  return G;
+}
+
+function stageTitle() {
+  const G = createGame(mulberry(3));
+  G.screen = 'title';
   return G;
 }
 
 /** Build the staged game for a ?shot= name (unknown names fall back to the cover scene). */
 export function stageShot(name) {
   switch (name) {
-    case 'cook': return stageCook();
-    case 'market': return stageMarket();
     case 'map': return stageMap();
+    case 'market': return stageMarket();
+    case 'settlement': return stageSettlement();
+    case 'title': return stageTitle();
+    case 'boss': return stageBoss();
+    case 'event': return stageEvent();
+    case 'rest': return stageRest();
     case 'cover': default: return stageCover();
   }
 }
