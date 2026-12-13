@@ -4,7 +4,7 @@
 export const FIELD = { width: 1280, height: 800 };
 
 export const RUN = {
-  startReputation: 18,
+  startReputation: 20,
   maxReputation: 20,
   startCoins: 0,
   potSlots: 5,
@@ -16,7 +16,7 @@ export const RUN = {
 };
 
 export const WATCH_QUOTA = [4, 5, 6];
-export const BOSS_TARGET = { rival: 30, critic: 22, criticTurns: 14 };
+export const BOSS_TARGET = { rival: 30, critic: 22, criticTurns: 16 };
 
 export const PALETTE = {
   backdrop: '#0a0f1e',
