@@ -818,6 +818,11 @@ export function dishPreview(G) {
   return {
     recipeName: recipe ? recipe.name : 'Big Mess?',
     taste, heat: ev.heat, score: taste * ev.heat, isRecipe: !!recipe,
+    // extra fields for the UI's match readout (tags/vegetarian/recipeId let the
+    // renderer ask dishMatchesIntent about the live preview without duplicating rules)
+    recipeId: recipe ? recipe.id : null,
+    tags: ev.tags,
+    vegetarian: ev.vegetarian,
   };
 }
 
