@@ -148,10 +148,10 @@ function calloutIndex(G) {
   return G.battle.hand.findIndex((c) => ['callout', 'drumcall', 'parade', 'slowlanterns', 'freesample'].includes(c.defId));
 }
 function freeEnergyIndex(G) {
-  return G.battle.hand.findIndex((c) => c.defId === 'firework' || c.defId === 'rushorder');
+  return G.battle.hand.findIndex((c) => ['firework', 'rushorder', 'grandopening'].includes(c.defId));
 }
 function drawCardIndex(G) {
-  return G.battle.hand.findIndex((c) => ['tastetest', 'secondhelping'].includes(c.defId));
+  return G.battle.hand.findIndex((c) => ['tastetest', 'secondhelping', 'lanternchain'].includes(c.defId));
 }
 
 function checkInvariants(G, seed, step) {
@@ -265,7 +265,7 @@ function playRun(seed, opts = {}) {
       if (G.screen === 'map') {
         const avail = availableNodes(G);
         if (!avail.length) { fail(`seed ${seed}: no available map nodes`); break; }
-        const pref = ['battle', 'market', 'event', 'rest', 'boss'];
+        const pref = G.run.rep <= 10 ? ['rest', 'market', 'battle', 'event', 'boss'] : ['battle', 'market', 'event', 'rest', 'boss'];
         avail.sort((a, b) => pref.indexOf(a.type) - pref.indexOf(b.type));
         // Prefer an event/rest node sometimes so full runs exercise those paths too.
         if ((local.events === 0 && avail.some((n) => n.type === 'event')) ||
@@ -315,12 +315,12 @@ function playRun(seed, opts = {}) {
               // Build toward the closest recipe some guest actually wants.
               const target = closestMatchingRecipe(G);
               const ci = calloutIndex(G);
-              const lowPatience = B.guests.some((g) => !g.boss && g.patience <= 2);
+              const lowPatience = B.guests.some((g) => !g.boss && g.patience <= 3);
               if (target && target.playable.length > 0 && B.energy >= 1 && B.pot.length < potSlots(G)) {
                 const idx = B.hand.findIndex((c) => c.defId === target.playable[0]);
                 if (idx >= 0) playHandCard(G, idx);
                 else endTurn(G);
-              } else if (freeEnergyIndex(G) >= 0) {
+              } else if (freeEnergyIndex(G) >= 0 && B.energy >= (SPECIAL_CARDS[B.hand[freeEnergyIndex(G)].defId]?.cost ?? 0)) {
                 playHandCard(G, freeEnergyIndex(G));
               } else if (drawCardIndex(G) >= 0 && B.energy >= (SPECIAL_CARDS[B.hand[drawCardIndex(G)].defId]?.cost ?? 1)) {
                 playHandCard(G, drawCardIndex(G));
@@ -362,13 +362,17 @@ function playRun(seed, opts = {}) {
       } else if (G.screen === 'event') {
         const ev = G.eventState.event;
         const seen = COVERAGE.events.get(ev.id);
-        const choice = seen && seen.has(0) && !seen.has(1) ? 1 : 0;
+        let choice = seen && seen.has(0) && !seen.has(1) ? 1 : 0;
+        if (G.run.rep <= 10) {
+          const safe = ev.choices.findIndex((c) => (c.effect.rep || 0) >= 0);
+          if (safe >= 0) choice = safe;
+        }
         noteEvent(ev.id, choice);
         local.events += 1;
         chooseEvent(G, choice);
       } else if (G.screen === 'rest') {
         const choice = [0, 1, 2].find((c) => !COVERAGE.rest.has(c));
-        const pickRest = choice === undefined ? 0 : choice;
+        const pickRest = G.run.rep <= 12 ? 0 : (choice === undefined ? 0 : choice);
         COVERAGE.rest.add(pickRest);
         local.rest += 1;
         chooseRest(G, pickRest);
@@ -418,11 +422,11 @@ function checkBigMess() {
 // ------------------------------------------------------------- counts, modes, specials, tools
 
 function checkCountsAndModes() {
-  assert(COUNTS.cards === 62 && COUNTS.ingredients === 48 && COUNTS.specials === 14, `card counts ${JSON.stringify(COUNTS)}`);
-  assert(COUNTS.recipes === 38 && COUNTS.tools === 20 && COUNTS.guests === 16 && COUNTS.events === 12 && COUNTS.modes === 4,
+  assert(COUNTS.cards === 70 && COUNTS.ingredients === 54 && COUNTS.specials === 16, `card counts ${JSON.stringify(COUNTS)}`);
+  assert(COUNTS.recipes === 44 && COUNTS.tools === 24 && COUNTS.guests === 20 && COUNTS.events === 16 && COUNTS.modes === 4,
     `content counts ${JSON.stringify(COUNTS)}`);
-  assert(MARKET_POOL.length === 62 && new Set(MARKET_POOL).size === 62, 'market pool is the full 62-card pool');
-  assert(TOOLS.length === 20 && GUEST_TYPES.length === 16 && EVENTS.length === 12 && MODES.length === 4, 'tools/guests/events/modes lengths');
+  assert(MARKET_POOL.length === 70 && new Set(MARKET_POOL).size === 70, 'market pool is the full 70-card pool');
+  assert(TOOLS.length === 24 && GUEST_TYPES.length === 20 && EVENTS.length === 16 && MODES.length === 4, 'tools/guests/events/modes lengths');
   console.log(`counts: ${COUNTS.cards} cards (${COUNTS.ingredients} ingredients + ${COUNTS.specials} specials), ${COUNTS.recipes} recipes, ${COUNTS.tools} relics, ${COUNTS.guests} guests, ${COUNTS.events} events, ${COUNTS.modes} modes`);
 
   // Daily: same date seed -> identical map and first guests; label carries the date.
@@ -580,6 +584,34 @@ function checkAllRelics() {
     const stand = createGame(createRandom(8)); newRun(stand); stand.run.tools = ['menu-stand'];
     trig('menu-stand', genOffers(stand).length === 4, '4 market offers');
   }
+  { // Lantern Streak + new relics: streak pays, chain doubles it, abacus counts relics,
+    // kettle calms the queue, pepper string heats spicy taste
+    const dish = { recipeId: 'mapo-tofu', name: 'Mapo Tofu', taste: 7, heat: 6, score: 42, tags: new Set(['spicy']), vegetarian: false, isMess: false };
+    const guest = { name: 'T', typeId: 'worker', intent: 'spicy', patience: 5, maxPatience: 5, coinMult: 1 };
+    const plain = freshBattle(11); const base = estimateServeCoins(plain, dish, guest).coins;
+    plain.run.streak = 3;
+    trig('grand-lantern-chain', estimateServeCoins(plain, dish, guest).coins === Math.floor(base * 1.3), 'streak 3 pays +30%');
+    const chain = freshBattle(11, ['grand-lantern-chain']); chain.run.streak = 3;
+    assert(estimateServeCoins(chain, dish, guest).coins === Math.floor(base * 1.6), 'grand chain streak 3 pays +60%');
+    const abacus = freshBattle(11, ['pearl-abacus', 'iron-wok']);
+    trig('pearl-abacus', estimateServeCoins(abacus, dish, guest).coins === base + 2, 'abacus +1 coin per relic');
+    const kettle = freshBattle(12, ['ginger-tea-kettle']);
+    kettle.battle.guests.forEach((g) => { g.intent = 'spicy'; g.patience = 3; g.maxPatience = 9; });
+    kettle.battle.cookedDish = { ...dish, tags: new Set(['spicy']) };
+    serveGuest(kettle, 0);
+    trig('ginger-tea-kettle', kettle.battle.guests.every((g) => g.patience >= 4) && kettle.run.streak === 1,
+      `kettle +1 patience to others, streak lit (${kettle.run.streak})`);
+    const pepper = freshBattle(13, ['dragon-pepper-string']); giveHand(pepper, ['tofu', 'pork', 'chili']); playAll(pepper);
+    const noPepper = freshBattle(13); giveHand(noPepper, ['tofu', 'pork', 'chili']); playAll(noPepper);
+    trig('dragon-pepper-string', dishPreview(pepper).taste === dishPreview(noPepper).taste + 2, 'spicy taste +2');
+    // mismatch snuffs the chain
+    const snuff = freshBattle(14); snuff.run.streak = 4;
+    snuff.battle.guests[0].intent = 'sweet'; snuff.battle.guests[0].patience = 9; snuff.battle.guests[0].maxPatience = 9;
+    snuff.battle.cookedDish = { ...dish, tags: new Set(['spicy']) };
+    serveGuest(snuff, 0);
+    assert(snuff.run.streak === 0, 'mismatch snuffs Lantern Streak');
+    console.log('lantern streak: +10%/lantern, grand chain +20%, mismatch snuffs');
+  }
   console.log(`relics triggered: ${relicsTriggered.size}/${TOOLS.length} (${[...relicsTriggered].join(', ')})`);
   assert(relicsTriggered.size === TOOLS.length, 'every relic must trigger');
 }
@@ -626,7 +658,7 @@ function checkAllMarketKinds() {
     chooseMarket(G, 0); COVERAGE.marketChosen.add('add');
     assert(G.run.deck.length === before + 1 && G.screen === 'map', 'market add card'); }
   { const G = mk();
-    G.market = { offers: [{ kind: 'tool', toolId: 'iron-wok', label: 'Iron Wok', detail: '', tag: 'RELIC 1/20' }], fromBattle: false, title: 'T' };
+    G.market = { offers: [{ kind: 'tool', toolId: 'iron-wok', label: 'Iron Wok', detail: '', tag: 'RELIC 1/24' }], fromBattle: false, title: 'T' };
     chooseMarket(G, 0); COVERAGE.marketChosen.add('tool'); COVERAGE.relicsObtained.add('iron-wok');
     assert(G.run.tools.includes('iron-wok') && potSlots(G) === 6, 'market relic installed'); }
   { const G = mk(); const uid = G.run.deck[0].uid;
@@ -649,7 +681,7 @@ function checkAllMarketKinds() {
         const card = G.run.deck.find((c) => c.uid === o.uid);
         assert(card && !(card.defId in SPECIAL_CARDS), `seed ${seed}: trim targets ingredient, not special`);
       }
-      if (o.kind === 'tool') assert(/^RELIC \d+\/20$/.test(o.tag), `seed ${seed}: relic tag ${o.tag}`);
+      if (o.kind === 'tool') assert(/^RELIC \d+\/24$/.test(o.tag), `seed ${seed}: relic tag ${o.tag}`);
     }
   }
   console.log(`market kinds seen: ${[...COVERAGE.marketKinds].join(', ')}; chosen: ${[...COVERAGE.marketChosen].join(', ')}`);

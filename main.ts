@@ -1,13 +1,14 @@
-// Night Market Stall — cook to order: 62 cards, 38 recipes, 20 relics, 3 acts (entry program (Node 22, standard library only):
+// Night Market Stall — cook to order: 70 cards, 44 recipes, 24 relics, 20 guests, 3 acts (entry program (Node 22, standard library only):
 // the game is this directory's game/ folder — plain static files a desktop browser loads
 // offline (game/index.html and its ES modules under game/src/, no library and no network
 // request) — and this program hands it in. It copies game/ and screenshots/ from beside this
 // file to /output and writes /output/dossier.json, the summary the judge reads, with the
 // vendored make.fun library. The game: a roguelike deckbuilder where you run a night-market
 // stall across three watches (acts) in 4 modes (Classic, Daily date seed, Endless loops,
-// Rush Hour Challenge) — 62 cards (48 ingredients + 14 specials) into a wok, 38 recipes
-// scored Taste x Heat, 16 guest types with intents, patience and printed serve payouts, a
-// branching night map ending in boss guests, market rewards, 20 relic stall tools, 12
+// Rush Hour Challenge) — 70 cards (54 ingredients + 16 specials) into a wok, 44 recipes
+// scored Taste x Heat, 20 guest types with intents, patience and printed serve payouts, a
+// five-lantern Lantern Streak combo (+10% matched coins per lit lantern), a
+// branching night map ending in boss guests, market rewards, 24 relic stall tools, 16
 // events and a recipe codex. Its 4 screenshots in screenshots/ (the first by name is the
 // cover) are real renders staged through the game's own ?shot= scenes: battle climax
 // (mechanism banner, big guests with wants/patience/payout, Taste x Heat forecast,
